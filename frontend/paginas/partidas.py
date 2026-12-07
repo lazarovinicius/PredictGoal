@@ -1,0 +1,71 @@
+from datetime import date, timedelta
+from html import escape
+
+import streamlit as st
+
+import dados
+from componentes import CHAVE_PARTIDA, aviso_dados_falsos, html, rotulo_dia, sigla
+
+st.title("Partidas")
+aviso_dados_falsos()
+
+hoje = date.today()
+f1, f2 = st.columns([1, 2])
+periodo = f1.date_input(
+    "Período",
+    value=(hoje, hoje + timedelta(days=7)),
+    format="DD/MM/YYYY",
+)
+campeonatos = f2.multiselect(
+    "Campeonatos",
+    dados.listar_campeonatos(),
+    placeholder="Todos os campeonatos",
+)
+
+# Enquanto o usuário escolhe o intervalo, o date_input devolve só a data inicial.
+if not isinstance(periodo, tuple) or len(periodo) != 2:
+    st.info("Escolha a data final do período.")
+    st.stop()
+
+inicio, fim = periodo
+partidas = dados.listar_partidas(inicio, fim, campeonatos or None)
+
+if partidas.empty:
+    st.warning("Nenhuma partida nesse período. Aumente o período ou escolha outros campeonatos.")
+    st.stop()
+
+st.caption(f"{len(partidas)} partidas de {inicio:%d/%m} a {fim:%d/%m}")
+
+
+def _analisar(partida_id: str) -> None:
+    st.session_state[CHAVE_PARTIDA] = partida_id
+
+
+for dia, jogos_do_dia in partidas.groupby("data", sort=True):
+    destaque = "<b>HOJE</b>" if dia == hoje else ""
+    html(f'<div class="pg-dia">{destaque}{rotulo_dia(dia)}/{dia:%Y}</div>')
+    for _, jogo in jogos_do_dia.iterrows():
+        with st.container(border=True):
+            c_hora, c_jogo, c_liga, c_botao = st.columns([0.8, 4.2, 2, 1.3], vertical_alignment="center")
+            with c_hora:
+                html(f'<span class="pg-hora-lista">{jogo["hora"]:%H:%M}</span>')
+            with c_jogo:
+                html(
+                    f'<div class="pg-jogo">'
+                    f'<span class="pg-mini" style="background:#FACC15">{sigla(jogo["mandante"])}</span>'
+                    f'{escape(jogo["mandante"])} <span class="x">×</span> {escape(jogo["visitante"])}'
+                    f'<span class="pg-mini" style="background:#F4F4F5">{sigla(jogo["visitante"])}</span></div>'
+                )
+            with c_liga:
+                html(f'<span class="pg-liga">{escape(jogo["campeonato"])}</span>')
+            if c_botao.button(
+                "Analisar",
+                key=f"analisar-{jogo['partida_id']}",
+                icon=":material/arrow_forward:",
+                icon_position="right",
+                width="stretch",
+                on_click=_analisar,
+                args=(jogo["partida_id"],),
+                help=f"Analisar {jogo['mandante']} × {jogo['visitante']}",
+            ):
+                st.switch_page("paginas/estatisticas.py")

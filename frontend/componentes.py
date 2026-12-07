@@ -1,0 +1,276 @@
+"""Componentes visuais reutilizados pelas telas.
+
+Identidade "placar de estádio": fundo preto, texto branco forte,
+fonte condensada de transmissão e amarelo-placar como único destaque.
+O mandante é sempre amarelo e o visitante sempre branco.
+"""
+
+from __future__ import annotations
+
+import unicodedata
+from html import escape
+
+import altair as alt
+import streamlit as st
+
+import dados
+
+# Paleta -----------------------------------------------------------------
+FUNDO = "#0B0B0C"
+SUPERFICIE = "#161618"
+BORDA = "#2A2A2E"
+TEXTO = "#F4F4F5"
+TEXTO_SUAVE = "#A1A1AA"
+AMARELO = "#FACC15"
+
+COR_MANDANTE = AMARELO
+COR_EMPATE = "#52525B"
+COR_VISITANTE = TEXTO
+COR_CONTRA = "#F43F5E"
+
+_CORES_FORMA = {"V": "#15803D", "E": "#52525B", "D": "#B91C1C"}
+_NOMES_FORMA = {"V": "Vitória", "E": "Empate", "D": "Derrota"}
+_DIAS_SEMANA = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"]
+
+CHAVE_PARTIDA = "partida_id"
+
+_CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap');
+
+:root {
+  --pg-amarelo: #FACC15; --pg-borda: #2A2A2E; --pg-sup: #161618;
+  --pg-suave: #A1A1AA; --pg-texto: #F4F4F5;
+  --pg-cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+.block-container { padding-top: 2.5rem; max-width: 1200px; }
+h1, h2, h3 { text-transform: uppercase; letter-spacing: 0.01em; }
+[data-testid="stMetricValue"] { font-family: var(--pg-cond); font-variant-numeric: tabular-nums; }
+[data-testid="stMetricLabel"] p { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.78rem; color: var(--pg-suave); }
+.stButton button, .stPageLink a { transition: background-color .15s, border-color .15s, color .15s; }
+.stButton button:hover { border-color: var(--pg-amarelo); color: var(--pg-amarelo); }
+.stButton button[kind="primary"] { color: #0B0B0C; font-weight: 700; }
+.stButton button[kind="primary"]:hover { color: #0B0B0C; background: #FDE047; }
+:focus-visible { outline: 2px solid var(--pg-amarelo) !important; outline-offset: 2px; }
+
+/* Seções: barra amarela + título condensado */
+.pg-secao { display: flex; align-items: baseline; gap: .4rem 1rem; flex-wrap: wrap; margin: 2.5rem 0 1rem; }
+.pg-secao h3, .stMarkdown .pg-secao h3 {
+  font-family: var(--pg-cond) !important; font-size: 1.75rem !important; font-weight: 800 !important;
+  color: var(--pg-texto) !important; margin: 0 !important; padding: 0 0 0 .7rem !important;
+  border-left: 6px solid var(--pg-amarelo); line-height: 1.05 !important;
+}
+.pg-secao-leg { color: var(--pg-suave); font-size: .9rem; }
+
+/* Rótulo pequeno em caixa alta */
+.pg-rotulo { font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--pg-suave); font-weight: 600; }
+
+/* Placar da partida */
+.pg-placar { border: 1px solid var(--pg-borda); background: var(--pg-sup); margin: .5rem 0 1rem; }
+.pg-placar-topo {
+  display: flex; justify-content: space-between; padding: .45rem 1rem;
+  background: var(--pg-amarelo); color: #0B0B0C; font-family: var(--pg-cond);
+  font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: .95rem;
+}
+.pg-placar-linha { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 1.4rem 1rem 1.1rem; gap: 1rem; }
+.pg-time { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.pg-time.fora { flex-direction: row-reverse; text-align: right; }
+.pg-sigla {
+  font-family: var(--pg-cond); font-weight: 800; font-size: 1.15rem; letter-spacing: .04em;
+  width: 3.4rem; height: 3.4rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.pg-time.casa .pg-sigla { background: var(--pg-amarelo); color: #0B0B0C; }
+.pg-time.fora .pg-sigla { background: var(--pg-texto); color: #0B0B0C; }
+.pg-nome { font-family: var(--pg-cond); font-weight: 800; font-size: clamp(1.5rem, 3.2vw, 2.6rem); text-transform: uppercase; line-height: 1; overflow-wrap: anywhere; }
+.pg-hora { font-family: var(--pg-cond); font-weight: 800; font-size: 1.8rem; padding: .2rem .8rem; border: 1px solid var(--pg-borda); font-variant-numeric: tabular-nums; }
+.pg-placar-rodape { padding: 0 1rem .9rem; color: var(--pg-suave); font-size: .88rem; text-align: center; }
+
+/* Forma V/E/D */
+.pg-forma { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: .35rem; }
+.pg-forma span {
+  width: 28px; height: 28px; color: #fff; font-family: var(--pg-cond); font-weight: 800; font-size: .95rem;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* Comparação estilo transmissão */
+.pg-comp { border-top: 1px solid var(--pg-borda); }
+.pg-comp-linha { display: grid; grid-template-columns: 4.5rem 1fr minmax(9rem, 14rem) 1fr 4.5rem; align-items: center; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--pg-borda); }
+.pg-comp-valor { font-family: var(--pg-cond); font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.pg-comp-valor.casa { text-align: right; }
+.pg-comp-rotulo { text-align: center; font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color: var(--pg-suave); }
+.pg-comp-barra { height: 8px; background: #1F1F22; display: flex; }
+.pg-comp-barra.casa { justify-content: flex-end; }
+.pg-comp-barra i { display: block; height: 100%; }
+.pg-comp-pior { color: #71717A; }
+.pg-comp-cab { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: .5rem; font-family: var(--pg-cond); font-weight: 800; font-size: 1.1rem; text-transform: uppercase; }
+.pg-comp-cab span:last-child { text-align: right; }
+
+/* Probabilidades */
+.pg-probs { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--pg-borda); }
+.pg-prob { padding: 1rem 1.1rem 1.1rem; border-top: 6px solid; }
+.pg-prob + .pg-prob { border-left: 1px solid var(--pg-borda); }
+.pg-prob-valor { font-family: var(--pg-cond); font-weight: 800; font-size: clamp(2.4rem, 5.5vw, 4rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.pg-tag { display: inline-block; margin-left: .5rem; padding: .05rem .4rem; background: var(--pg-texto); color: #0B0B0C; font-size: .68rem; letter-spacing: .1em; font-weight: 700; }
+.pg-destaque { border-left: 6px solid var(--pg-amarelo); background: var(--pg-sup); padding: .85rem 1rem; margin-top: 1rem; font-size: 1.05rem; }
+.pg-barra-prob { display: flex; height: 14px; margin-top: .75rem; }
+.pg-barra-prob i { display: block; height: 100%; }
+
+/* Linha de partida na listagem */
+.pg-jogo { display: flex; align-items: center; gap: .6rem; font-family: var(--pg-cond); font-weight: 700; font-size: 1.25rem; text-transform: uppercase; flex-wrap: wrap; }
+.pg-jogo .pg-mini { font-size: .8rem; font-weight: 800; padding: .15rem .35rem; color: #0B0B0C; }
+.pg-jogo .x { color: var(--pg-suave); font-weight: 600; }
+.stMarkdown p:has(> .pg-hora-lista), .stMarkdown p:has(> .pg-liga) { margin: 0; }
+.pg-hora-lista { font-family: var(--pg-cond); font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.pg-liga { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--pg-suave); }
+.pg-dia { font-family: var(--pg-cond); font-weight: 800; font-size: 1.25rem; letter-spacing: .06em; margin: 1.6rem 0 .5rem; text-transform: uppercase; }
+.pg-dia b { background: var(--pg-amarelo); color: #0B0B0C; padding: .05rem .45rem; margin-right: .5rem; }
+
+/* Página inicial */
+.pg-hero { padding: 2.5rem 0 1rem; }
+.pg-hero h1 {
+  font-family: var(--pg-cond); font-weight: 800; font-size: clamp(3rem, 8vw, 6.5rem);
+  line-height: .9; margin: 0; padding: 0; letter-spacing: -.01em;
+}
+.pg-hero h1 em { font-style: normal; color: var(--pg-amarelo); }
+.pg-hero p { color: var(--pg-suave); font-size: 1.15rem; max-width: 36rem; margin-top: 1.2rem; }
+.pg-passo { border-top: 1px solid var(--pg-borda); padding-top: .9rem; }
+.pg-passo b { font-family: var(--pg-cond); font-size: 2.6rem; color: var(--pg-amarelo); line-height: 1; display: block; }
+.pg-passo strong { font-family: var(--pg-cond); font-size: 1.3rem; text-transform: uppercase; display: block; margin: .3rem 0; }
+.pg-passo span { color: var(--pg-suave); }
+.pg-aviso { color: var(--pg-suave); font-size: .82rem; letter-spacing: .04em; }
+.pg-aviso b { color: #0B0B0C; background: var(--pg-suave); padding: .05rem .35rem; margin-right: .4rem; font-size: .7rem; letter-spacing: .1em; }
+
+@media (max-width: 640px) {
+  .pg-comp-linha { grid-template-columns: 3rem 1fr 6.5rem 1fr 3rem; gap: .4rem; }
+  .pg-probs { grid-template-columns: 1fr; }
+  .pg-prob + .pg-prob { border-left: 0; border-top-width: 6px; }
+  .pg-sigla { width: 2.6rem; height: 2.6rem; font-size: .95rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+"""
+
+
+# Básico -----------------------------------------------------------------
+
+def aplicar_estilo() -> None:
+    st.html(_CSS)
+
+
+def html(conteudo: str) -> None:
+    st.markdown(conteudo, unsafe_allow_html=True)
+
+
+def secao(titulo: str, legenda: str = "") -> None:
+    extra = f'<span class="pg-secao-leg">{escape(legenda)}</span>' if legenda else ""
+    html(f'<div class="pg-secao"><h3>{escape(titulo)}</h3>{extra}</div>')
+
+
+def aviso_dados_falsos() -> None:
+    if dados.USANDO_DADOS_FALSOS:
+        html('<p class="pg-aviso"><b>DEMO</b>Dados de demonstração: as telas ainda não estão ligadas ao modelo.</p>')
+
+
+def formatar_pct(valor: float) -> str:
+    return f"{valor * 100:.1f}%".replace(".", ",")
+
+
+def formatar_num(valor: float) -> str:
+    texto = f"{valor:g}" if isinstance(valor, int) else f"{valor:.1f}"
+    return texto.replace(".", ",")
+
+
+def sigla(nome: str) -> str:
+    """Sigla de 3 letras no estilo de placar (FLA, MCI, RMA)."""
+    sem_acento = "".join(
+        c for c in unicodedata.normalize("NFD", nome) if unicodedata.category(c) != "Mn"
+    )
+    partes = [p for p in sem_acento.replace("-", " ").split() if p.lower() not in {"de", "do", "da"}]
+    if len(partes) == 1:
+        return partes[0][:3].upper()
+    return (partes[0][0] + partes[-1][:2]).upper()
+
+
+def rotulo_dia(dia) -> str:
+    return f"{_DIAS_SEMANA[dia.weekday()]} {dia:%d/%m}"
+
+
+# Partida ----------------------------------------------------------------
+
+def placar_partida(partida: dict) -> None:
+    m, v = partida["mandante"], partida["visitante"]
+    html(f"""
+<div class="pg-placar" role="group" aria-label="{escape(m)} contra {escape(v)}">
+  <div class="pg-placar-topo"><span>{escape(partida["campeonato"])}</span><span>{rotulo_dia(partida["data"])}</span></div>
+  <div class="pg-placar-linha">
+    <div class="pg-time casa"><span class="pg-sigla">{sigla(m)}</span><span class="pg-nome">{escape(m)}</span></div>
+    <div class="pg-hora">{partida["hora"]:%H:%M}</div>
+    <div class="pg-time fora"><span class="pg-sigla">{sigla(v)}</span><span class="pg-nome">{escape(v)}</span></div>
+  </div>
+  <div class="pg-placar-rodape">{escape(partida["estadio"])}</div>
+</div>""")
+
+
+def forma_html(resultados: list[str]) -> str:
+    """Quadrados V/E/D, da partida mais recente para a mais antiga."""
+    itens = "".join(
+        f'<span style="background:{_CORES_FORMA.get(r, "#3F3F46")}" title="{_NOMES_FORMA.get(r, r)}">{escape(r)}</span>'
+        for r in resultados
+    )
+    return f'<div class="pg-forma" aria-label="{escape(", ".join(_NOMES_FORMA.get(r, r) for r in resultados))}">{itens}</div>'
+
+
+def comparacao(mandante: str, visitante: str, linhas: list[tuple[str, float, float, bool]]) -> None:
+    """Barras frente a frente, como nas estatísticas de transmissão.
+
+    ``linhas``: (rótulo, valor do mandante, valor do visitante, maior_e_melhor).
+    """
+    partes = [
+        f'<div class="pg-comp-cab"><span style="color:{COR_MANDANTE}">{escape(mandante)}</span>'
+        f'<span>{escape(visitante)}</span></div><div class="pg-comp">'
+    ]
+    for rotulo, vm, vv, maior_melhor in linhas:
+        total = (vm + vv) or 1
+        pm, pv = vm / total * 100, vv / total * 100
+        melhor_m = vm > vv if maior_melhor else vm < vv
+        melhor_v = vv > vm if maior_melhor else vv < vm
+        partes.append(f"""
+<div class="pg-comp-linha">
+  <span class="pg-comp-valor casa {'' if melhor_m else 'pg-comp-pior'}" style="{f'color:{COR_MANDANTE}' if melhor_m else ''}">{formatar_num(vm)}</span>
+  <div class="pg-comp-barra casa"><i style="width:{pm:.0f}%;background:{COR_MANDANTE}"></i></div>
+  <span class="pg-comp-rotulo">{escape(rotulo)}</span>
+  <div class="pg-comp-barra"><i style="width:{pv:.0f}%;background:{COR_VISITANTE}"></i></div>
+  <span class="pg-comp-valor {'' if melhor_v else 'pg-comp-pior'}">{formatar_num(vv)}</span>
+</div>""")
+    partes.append("</div>")
+    html("".join(partes))
+
+
+def selecionar_partida() -> dict | None:
+    """Devolve a partida escolhida na tela de partidas, ou orienta a escolher uma."""
+    partida_id = st.session_state.get(CHAVE_PARTIDA)
+    if partida_id is not None:
+        try:
+            return dados.obter_partida(partida_id)
+        except KeyError:
+            st.session_state.pop(CHAVE_PARTIDA, None)
+            st.warning("A partida escolhida não está mais disponível. Escolha outra.")
+    else:
+        st.info("Nenhuma partida escolhida. Escolha um jogo na tela de partidas para ver a análise.")
+    st.page_link("paginas/partidas.py", label="Escolher partida", icon=":material/arrow_forward:")
+    return None
+
+
+# Gráficos ---------------------------------------------------------------
+
+def tema_grafico(grafico: alt.Chart) -> alt.Chart:
+    return (
+        grafico.configure(font="Barlow", background="transparent")
+        .configure_view(stroke=None)
+        .configure_axis(
+            labelColor=TEXTO_SUAVE, titleColor=TEXTO_SUAVE, gridColor=BORDA,
+            domainColor=BORDA, tickColor=BORDA, labelFontSize=13, titleFontSize=12,
+            titleFontWeight=600, labelLimit=320,
+        )
+        .configure_legend(labelColor=TEXTO, labelFontSize=13, symbolType="square", labelLimit=0)
+    )

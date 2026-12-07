@@ -77,6 +77,19 @@ influenciam o favoritismo das equipes.
     .venv\Scripts\activate
     python -m pip install -r requirements.txt
 
+## Executar a interface
+
+Na raiz do repositório, com o ambiente virtual ativo:
+
+    streamlit run frontend/app.py
+
+Por enquanto a interface usa dados de demonstração (`frontend/mock_data.py`).
+O formato que o backend deve entregar está descrito em `frontend/dados.py`.
+
+## Testes
+
+    python -m pytest
+
 ## Branches
 
 - main: versão estável.
