@@ -1,0 +1,35 @@
+# Ambiente virtual
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Modelos treinados
+*.pkl
+*.joblib
+
+# Bases de dados locais
+data/raw/
+data/processed/
+
+# Cache e testes
+.pytest_cache/
+.ipynb_checkpoints/
+.cache/
+
+# IDE
+.vscode/
+.idea/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
