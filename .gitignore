@@ -33,3 +33,9 @@ data/processed/
 # Sistema operacional
 .DS_Store
 Thumbs.db
+
+# Relatorios com previsoes individuais
+models/premier_league/reports/*predictions*.csv
+
+# Marcador local da avaliacao final
+models/premier_league/reports/final_evaluation_started.json
