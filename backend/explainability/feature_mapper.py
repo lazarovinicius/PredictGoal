@@ -7,6 +7,10 @@ from backend.explainability.model_loader import (
     get_transformed_feature_names,
 )
 
+from backend.explainability.operational_model_loader import (
+    get_operational_original_feature_names,
+    get_operational_transformed_feature_names,
+)
 
 MISSING_PREFIX = "missingindicator_"
 
@@ -268,13 +272,35 @@ def map_feature(name):
         "is_missing_indicator": is_missing_indicator,
     }
 
+def get_mapping_feature_names(
+    model_type="scientific",
+):
 
-def build_feature_mapping():
+    if model_type == "scientific":
 
-    original_names = get_original_feature_names()
+        return (
+            get_original_feature_names(),
+            get_transformed_feature_names(),
+        )
 
-    transformed_names = (
-        get_transformed_feature_names()
+    if model_type == "operational":
+
+        return (
+            get_operational_original_feature_names(),
+            get_operational_transformed_feature_names(),
+        )
+
+    raise ValueError(
+        f"Tipo de modelo invalido: {model_type}"
+    )
+
+
+def build_feature_mapping(
+    model_type="scientific",
+):
+
+    original_names, transformed_names = (
+        get_mapping_feature_names(model_type)
     )
 
     if len(original_names) != 245:
@@ -311,20 +337,24 @@ def build_feature_mapping():
 
         mapping[name] = information
 
-    validate_feature_mapping(mapping)
+    validate_feature_mapping(
+    mapping,
+    model_type=model_type,
+)
 
     return mapping
 
 
-def validate_feature_mapping(mapping):
+def validate_feature_mapping(
+    mapping,
+    model_type="scientific",
+):
 
-    original_names = set(
-        get_original_feature_names()
+    original_names, transformed_names = (
+        get_mapping_feature_names(model_type)
     )
 
-    transformed_names = (
-        get_transformed_feature_names()
-    )
+    original_names = set(original_names)
 
     if list(mapping) != transformed_names:
 
@@ -386,9 +416,13 @@ def validate_feature_mapping(mapping):
     return True
 
 
-def get_mapping_summary():
+def get_mapping_summary(
+    model_type="scientific",
+):
 
-    mapping = build_feature_mapping()
+    mapping = build_feature_mapping(
+        model_type=model_type
+    )
 
     summary = {}
 

@@ -11,9 +11,14 @@ from backend.explainability.shap_engine import (
 )
 
 
-def group_shap_values(result):
+def group_shap_values(
+    result,
+    model_type="scientific",
+):
 
-    mapping = build_feature_mapping()
+    mapping = build_feature_mapping(
+        model_type=model_type
+    )
 
     feature_names = result["feature_names"]
 
@@ -202,8 +207,17 @@ def group_shap_values(result):
     }
 
 
-def calculate_grouped_shap(X):
+def calculate_grouped_shap(
+    X,
+    model_type="scientific",
+):
 
-    result = calculate_shap_values(X)
+    result = calculate_shap_values(
+        X,
+        model_type=model_type,
+    )
 
-    return group_shap_values(result)
+    return group_shap_values(
+        result,
+        model_type=model_type,
+    )

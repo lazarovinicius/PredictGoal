@@ -54,9 +54,12 @@ def extract_feature_contributions(
     result,
     match_index,
     class_index,
+    model_type="scientific",
 ):
 
-    mapping = build_feature_mapping()
+    mapping = build_feature_mapping(
+        model_type=model_type
+    )
 
     feature_names = result["feature_names"]
 
@@ -243,6 +246,7 @@ def explain_class(
     match_index,
     class_index,
     top_n=5,
+    model_type="scientific",
 ):
 
     class_id = result["classes"][class_index]
@@ -252,6 +256,7 @@ def explain_class(
         result,
         match_index,
         class_index,
+        model_type=model_type,
     )
 
     factors = select_top_factors(
@@ -334,9 +339,16 @@ def explain_class(
     }
 
 
-def explain_match(X, top_n=5):
+def explain_match(
+    X,
+    top_n=5,
+    model_type="scientific",
+):
 
-    X = validate_input(X)
+    X = validate_input(
+        X,
+        model_type=model_type,
+    )
 
     if len(X) != 1:
 
@@ -344,9 +356,15 @@ def explain_match(X, top_n=5):
             "Informe exatamente uma partida."
         )
 
-    result = calculate_shap_values(X)
+    result = calculate_shap_values(
+        X,
+        model_type=model_type,
+    )
 
-    grouped = group_shap_values(result)
+    grouped = group_shap_values(
+        result,
+        model_type=model_type,
+    )
 
     row = X.iloc[0]
 
@@ -363,6 +381,7 @@ def explain_match(X, top_n=5):
             match_index=0,
             class_index=class_index,
             top_n=top_n,
+            model_type=model_type,
         )
 
     probabilities = result["probabilities"][0]

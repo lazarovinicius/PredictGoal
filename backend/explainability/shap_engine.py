@@ -12,6 +12,13 @@ from backend.explainability.model_loader import (
     get_transformed_feature_names,
 )
 
+from backend.explainability.operational_model_loader import (
+    get_operational_pipeline,
+    get_operational_random_forest,
+    get_operational_preprocessor,
+    get_operational_original_feature_names,
+    get_operational_transformed_feature_names,
+)
 
 CLASS_NAMES = {
     0: "away_win",
@@ -20,12 +27,42 @@ CLASS_NAMES = {
 }
 
 ADDITIVITY_TOLERANCE = 1e-6
+def get_model_components(model_type="scientific"):
+    """Seleciona os componentes do modelo solicitado."""
+
+    if model_type == "scientific":
+
+        return {
+            "pipeline": get_pipeline(),
+            "model": get_random_forest(),
+            "preprocessor": get_preprocessor(),
+            "original_names": get_original_feature_names(),
+            "transformed_names": get_transformed_feature_names(),
+        }
+
+    if model_type == "operational":
+
+        return {
+            "pipeline": get_operational_pipeline(),
+            "model": get_operational_random_forest(),
+            "preprocessor": get_operational_preprocessor(),
+            "original_names": get_operational_original_feature_names(),
+            "transformed_names": get_operational_transformed_feature_names(),
+        }
+
+    raise ValueError(
+        f"Tipo de modelo invalido: {model_type}"
+    )
 
 
-@lru_cache(maxsize=1)
-def get_explainer():
+@lru_cache(maxsize=2)
+def get_explainer(model_type="scientific"):
 
-    model = get_random_forest()
+    components = get_model_components(
+        model_type
+    )
+
+    model = components["model"]
 
     return shap.TreeExplainer(
         model,
@@ -34,7 +71,7 @@ def get_explainer():
     )
 
 
-def validate_input(X):
+def validate_input(X, model_type="scientific"):
 
     if not isinstance(X, pd.DataFrame):
 
@@ -54,7 +91,11 @@ def validate_input(X):
             "Existem colunas duplicadas."
         )
 
-    expected = get_original_feature_names()
+    components = get_model_components(
+        model_type
+    )
+
+    expected = components["original_names"]
 
     missing = [
         name for name in expected
@@ -89,18 +130,27 @@ def validate_input(X):
     return X
 
 
-def transform_input(X):
+def transform_input(X, model_type="scientific"):
 
-    X = validate_input(X)
+    X = validate_input(
+        X,
+        model_type=model_type,
+    )
 
-    transformed = get_preprocessor().transform(X)
+    components = get_model_components(
+        model_type
+    )
+
+    transformed = components[
+        "preprocessor"
+    ].transform(X)
 
     transformed = np.asarray(
         transformed,
         dtype=float,
     )
 
-    names = get_transformed_feature_names()
+    names = components["transformed_names"]
 
     if transformed.shape != (
         len(X), len(names)
@@ -119,13 +169,25 @@ def transform_input(X):
     return transformed
 
 
-def calculate_shap_values(X):
+def calculate_shap_values(X, model_type="scientific"):
 
-    X = validate_input(X)
+    components = get_model_components(
+        model_type
+    )
 
-    transformed = transform_input(X)
+    X = validate_input(
+        X,
+        model_type=model_type,
+    )
 
-    explainer = get_explainer()
+    transformed = transform_input(
+        X,
+        model_type=model_type,
+    )
+
+    explainer = get_explainer(
+        model_type
+    )
 
     explanation = explainer(transformed)
 
@@ -139,11 +201,13 @@ def calculate_shap_values(X):
         dtype=float,
     )
 
-    probabilities = get_pipeline().predict_proba(X)
+    probabilities = components[
+        "pipeline"
+    ].predict_proba(X)
 
-    names = get_transformed_feature_names()
+    names = components["transformed_names"]
 
-    classes = get_random_forest().classes_
+    classes = components["model"].classes_
 
     expected_shape = (
         len(X),

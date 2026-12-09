@@ -182,6 +182,7 @@ def generate_match_analysis(
     home_team,
     away_team,
     top_n=5,
+    model_type="scientific",
 ):
 
     if (
@@ -206,6 +207,7 @@ def generate_match_analysis(
     result = explain_match(
         X,
         top_n=top_n,
+        model_type=model_type,
     )
 
     predicted_class = result["predicted_class"]

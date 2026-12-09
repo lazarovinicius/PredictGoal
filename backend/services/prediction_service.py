@@ -11,6 +11,11 @@ from backend.explainability.explanation_generator import (
     generate_match_analysis,
 )
 
+from backend.explainability.operational_model_loader import (
+    load_operational_model,
+    get_operational_original_feature_names,
+)
+
 
 SCHEMA_VERSION = "1.0.0"
 
@@ -23,8 +28,71 @@ REQUIRED_METADATA = [
     "away_team",
 ]
 
+def get_service_feature_names(
+    model_type="scientific",
+):
 
-def validate_match_data(match_data):
+    if model_type == "scientific":
+
+        return get_original_feature_names()
+
+    if model_type == "operational":
+
+        return get_operational_original_feature_names()
+
+    raise ValueError(
+        f"Tipo de modelo invalido: {model_type}"
+    )
+
+def get_service_model_information(
+    model_type="scientific",
+):
+
+    if model_type == "scientific":
+
+        return get_model_information()
+
+    if model_type == "operational":
+
+        artifact = load_operational_model()
+
+        return {
+            "model_name": artifact["model_name"],
+
+            "model_version": artifact["model_version"],
+
+            "scenario": artifact["scenario"],
+
+            "original_features": artifact[
+                "original_features"
+            ],
+
+            "transformed_features": artifact[
+                "transformed_features"
+            ],
+
+            "purpose": artifact["purpose"],
+
+            "train_matches": artifact["train_matches"],
+
+            "independent_test_evaluated": artifact[
+                "independent_test_evaluated"
+            ],
+
+            "provisional_data_used": artifact[
+                "provisional_data_used"
+            ],
+        }
+
+    raise ValueError(
+        f"Tipo de modelo invalido: {model_type}"
+    )
+
+
+def validate_match_data(
+    match_data,
+    model_type="scientific",
+):
 
     if not isinstance(match_data, pd.DataFrame):
 
@@ -46,7 +114,7 @@ def validate_match_data(match_data):
 
     required_columns = (
         REQUIRED_METADATA
-        + get_original_feature_names()
+        + get_service_feature_names(model_type)
     )
 
     missing_columns = [
@@ -109,9 +177,15 @@ def validate_match_data(match_data):
     return True
 
 
-def extract_match_metadata(match_data):
+def extract_match_metadata(
+    match_data,
+    model_type="scientific",
+):
 
-    validate_match_data(match_data)
+    validate_match_data(
+        match_data,
+        model_type=model_type,
+    )
 
     row = match_data.iloc[0]
 
@@ -132,31 +206,48 @@ def extract_match_metadata(match_data):
     }
 
 
-def extract_match_features(match_data):
+def extract_match_features(
+    match_data,
+    model_type="scientific",
+):
 
-    validate_match_data(match_data)
+    validate_match_data(
+        match_data,
+        model_type=model_type,
+    )
 
-    feature_names = get_original_feature_names()
+    feature_names = get_service_feature_names(
+        model_type
+    )
 
     return match_data[feature_names].copy()
 
-def predict_match(match_data, top_n=5):
+def predict_match(
+    match_data,
+    top_n=5,
+    model_type="scientific",
+):
 
     metadata = extract_match_metadata(
-        match_data
+        match_data,
+        model_type=model_type,
     )
 
     X = extract_match_features(
-        match_data
+        match_data,
+        model_type=model_type,
     )
 
-    model = get_model_information()
+    model = get_service_model_information(
+        model_type
+    )
 
     analysis = generate_match_analysis(
         X,
         metadata["home_team"],
         metadata["away_team"],
         top_n=top_n,
+        model_type=model_type,
     )
 
     probabilities = analysis["probabilities"]
@@ -240,6 +331,29 @@ def predict_match(match_data, top_n=5):
         "limitations": analysis["limitations"],
     }
 
+    if model_type == "operational":
+
+        response["model"].update({
+            "purpose": model["purpose"],
+
+            "train_matches": model["train_matches"],
+
+            "independent_test_evaluated": model[
+                "independent_test_evaluated"
+            ],
+
+            "provisional_data_used": model[
+                "provisional_data_used"
+            ],
+        })
+
+        response["limitations"] += (
+            " O modelo operacional foi treinado "
+            "com 3800 partidas historicas e ainda "
+            "nao possui avaliacao preditiva "
+            "independente."
+        )
+
     validate_prediction_response(response)
 
     return response
@@ -317,11 +431,16 @@ def validate_prediction_response(response):
     return True
 
 
-def predict_match_json(match_data, top_n=5):
+def predict_match_json(
+    match_data,
+    top_n=5,
+    model_type="scientific",
+):
 
     response = predict_match(
         match_data,
         top_n=top_n,
+        model_type=model_type,
     )
 
     return json.dumps(
