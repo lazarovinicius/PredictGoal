@@ -47,3 +47,6 @@ models/premier_league/v2/reports/initial/
 
 # Checkpoints dos algoritmos alternativos
 /models/premier_league/v2/reports/alternative_checkpoints/
+
+# Checkpoints dos modelos hierarquicos V2
+/models/premier_league/v2/reports/hierarchical_checkpoints/
