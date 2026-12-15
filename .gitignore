@@ -44,3 +44,6 @@ models/premier_league/reports/final_evaluation_started.json
 models/premier_league/v2/reports/*predictions*.csv
 models/premier_league/v2/reports/hyperparameter_checkpoints/
 models/premier_league/v2/reports/initial/
+
+# Checkpoints dos algoritmos alternativos
+/models/premier_league/v2/reports/alternative_checkpoints/
