@@ -1,0 +1,43 @@
+{
+  "allow_hyperparameter_tuning": false,
+  "allow_model_selection": false,
+  "baseline_candidate": "dummy_prior",
+  "baseline_dynamic_update": false,
+  "dynamic_dixon_coles_update": true,
+  "expected_features": 356,
+  "expected_test_matches": 760,
+  "initial_training_matches": 3040,
+  "original_protocol_sha256": "f4d34300a61461eb1c12281e9cb55eb8bc6accfdff39330834088ca0082cdc73",
+  "previous_v1_test_exposure": true,
+  "primary_metric": "log_loss",
+  "prospective_evaluation_required": true,
+  "protocol_version": "2.0.0-retrospective",
+  "same_day_results_allowed": false,
+  "selected_candidate": "dc_dynamic_0.0019_14d",
+  "selected_configuration": {
+    "architecture": "dynamic_dixon_coles",
+    "decay": 0.0019,
+    "ftol": 1e-10,
+    "maxiter": 500,
+    "optimizer": "L-BFGS-B",
+    "refit_days": 14,
+    "regularization": 0.01
+  },
+  "source_hashes": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "config.py": "d238ab8c69d4bea8ea11a611e106ef05c7d2cdddedeb08103ca77ad8fbebd1a8",
+    "freeze_test_protocol.py": "e21839ff6b279860fe4a931711765189787b7f1837c7f12e92345cfb7e627c90",
+    "run_test.py": "248d35ff2ca66db9aaa6b96f4c57fc7dadc941588913895f6cefe61190758fab",
+    "selection_guard.py": "2820b9229da081d7b5e68a2568784d1e8b74d4a85a23faeea70e96cf10526c1b",
+    "smoke_test.py": "010c26a13170740eeb969c3153efa1901d163158fd949604b273c2458f9b756c"
+  },
+  "strict_previous_date": true,
+  "test_seasons": [
+    "2024-25",
+    "2025-26"
+  ],
+  "test_type": "retrospective_comparison",
+  "validation_predictions_sha256": "613cc4cf5484df74afe3e60954ff73e8ecd282b52ff79f967f98a974ced91e62",
+  "validation_ranking_sha256": "73716c6e2756ffe9ba9edbd46bde899195f338ae583156315f28b8b2fd93237f",
+  "validation_summary_sha256": "3d1af4d1f51da72e93d564b90a705bb1a88efcafc46c7f656da4d093bbc78812"
+}

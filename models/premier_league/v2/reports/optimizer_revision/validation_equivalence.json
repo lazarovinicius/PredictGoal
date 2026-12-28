@@ -1,0 +1,80 @@
+{
+  "revision": "2.0.1",
+  "candidate": "dc_dynamic_0.0019_14d",
+  "validation_season": "2023-24",
+  "matches": 380,
+  "refits": 18,
+  "original_maxfun": 15000,
+  "revised_maxfun": 100000,
+  "maxiter": 500,
+  "ftol": 1e-10,
+  "tolerance": 1e-10,
+  "maximum_difference": 0.0,
+  "mean_difference": 0.0,
+  "equivalent": true,
+  "same_classes": true,
+  "same_cutoffs": true,
+  "original_metrics": {
+    "accuracy": 0.5868421052631579,
+    "balanced_accuracy": 0.4907936507936508,
+    "f1_macro": 0.4328612926652142,
+    "log_loss": 0.923967861187609,
+    "brier_score": 0.5439269576641345,
+    "away_recall": 0.6666666666666666,
+    "draw_recall": 0.0,
+    "home_recall": 0.8057142857142857,
+    "correct_predictions": 223,
+    "predicted_draws": 0,
+    "actual_draws": 82,
+    "confusion_matrix": [
+      [
+        82,
+        0,
+        41
+      ],
+      [
+        31,
+        0,
+        51
+      ],
+      [
+        34,
+        0,
+        141
+      ]
+    ]
+  },
+  "revised_metrics": {
+    "accuracy": 0.5868421052631579,
+    "balanced_accuracy": 0.4907936507936508,
+    "f1_macro": 0.4328612926652142,
+    "log_loss": 0.923967861187609,
+    "brier_score": 0.5439269576641345,
+    "away_recall": 0.6666666666666666,
+    "draw_recall": 0.0,
+    "home_recall": 0.8057142857142857,
+    "correct_predictions": 223,
+    "predicted_draws": 0,
+    "actual_draws": 82,
+    "confusion_matrix": [
+      [
+        82,
+        0,
+        41
+      ],
+      [
+        31,
+        0,
+        51
+      ],
+      [
+        34,
+        0,
+        141
+      ]
+    ]
+  },
+  "original_predictions_sha256": "613cc4cf5484df74afe3e60954ff73e8ecd282b52ff79f967f98a974ced91e62",
+  "test_completed": false,
+  "hyperparameter_search": false
+}
