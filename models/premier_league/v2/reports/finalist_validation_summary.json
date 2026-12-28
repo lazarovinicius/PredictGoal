@@ -1,0 +1,31 @@
+{
+  "stage": "validation",
+  "season": "2023-24",
+  "protocol_sha256": "f4d34300a61461eb1c12281e9cb55eb8bc6accfdff39330834088ca0082cdc73",
+  "training_matches": 2660,
+  "validation_matches": 380,
+  "features": 356,
+  "finalists": 6,
+  "prediction_records": 2660,
+  "selected_candidate": "dc_dynamic_0.0019_14d",
+  "selection_metric": "log_loss",
+  "selected_log_loss": 0.923967861187609,
+  "selected_accuracy": 0.5868421052631579,
+  "selected_brier_score": 0.5439269576641345,
+  "baseline_log_loss": 1.0534707792554954,
+  "beats_baseline_log_loss": true,
+  "dixon_coles_refits": 18,
+  "execution_times": {
+    "rf_v2_013": 3.0873025999753736,
+    "rf_v2_007": 1.9806316000176594,
+    "et_v2_004": 2.01091859996086,
+    "hierarchical_et": 3.662717100000009,
+    "dummy_prior": 0.002314699988346547,
+    "dc_dynamic_0.0019_14d": 81.72931859997334,
+    "hybrid_rf_dc": 0.00021100003505125642
+  },
+  "ranking_sha256": "73716c6e2756ffe9ba9edbd46bde899195f338ae583156315f28b8b2fd93237f",
+  "predictions_sha256": "613cc4cf5484df74afe3e60954ff73e8ecd282b52ff79f967f98a974ced91e62",
+  "test_executed": false,
+  "elapsed_seconds": 93.74599019996822
+}
