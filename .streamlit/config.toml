@@ -1,32 +1,13 @@
-# Identidade visual "placar de estádio": preto, branco forte e amarelo-placar.
 [theme]
 base = "dark"
 primaryColor = "#FACC15"
-backgroundColor = "#0B0B0C"
-secondaryBackgroundColor = "#161618"
-textColor = "#F4F4F5"
-borderColor = "#2A2A2E"
-dataframeBorderColor = "#2A2A2E"
-dataframeHeaderBackgroundColor = "#161618"
-linkColor = "#FACC15"
-linkUnderline = false
-showWidgetBorder = true
-
-font = "Barlow:https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap, sans-serif"
-headingFont = "'Barlow Condensed':https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap, sans-serif"
-headingFontWeights = [800, 700, 700, 600, 600, 600]
-baseFontSize = 16
-metricValueFontWeight = 700
-
-baseRadius = "none"
-buttonRadius = "none"
-
-greenColor = "#22C55E"
-redColor = "#F43F5E"
-yellowColor = "#FACC15"
-grayColor = "#A1A1AA"
-
-chartCategoricalColors = ["#FACC15", "#F4F4F5", "#52525B", "#F43F5E"]
+backgroundColor = "#101216"
+secondaryBackgroundColor = "#1B1E25"
+textColor = "#F1F3F5"
+font = "sans serif"
 
 [client]
 toolbarMode = "minimal"
+
+[server]
+headless = true

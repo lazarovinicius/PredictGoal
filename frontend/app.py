@@ -1,10 +1,9 @@
-"""PredictGoal - Sistema Inteligente de Analise e Previsao de Futebol."""
+"""PredictGoal - Sistema Inteligente de Análise de Futebol."""
 
 import sys
 from pathlib import Path
 
 import streamlit as st
-
 
 PASTA = Path(__file__).resolve().parent
 
@@ -13,7 +12,6 @@ if str(PASTA.parent) not in sys.path:
 
 if str(PASTA) not in sys.path:
     sys.path.insert(0, str(PASTA))
-
 
 from componentes import aplicar_estilo
 from dados import DADOS_ATUAIS_PROVISORIOS
@@ -34,30 +32,29 @@ aplicar_estilo()
 
 if DADOS_ATUAIS_PROVISORIOS:
     st.warning(
-        "Ambiente de demonstracao academica. "
-        "Dados da temporada atual provisorios."
+        "Ambiente de demonstração acadêmica. "
+        "Dados da temporada atual provisórios."
     )
 
+inicio = st.Page(
+    "paginas/inicio.py",
+    title="Início",
+    default=True,
+)
+
+partidas = st.Page(
+    "paginas/partidas.py",
+    title="Partidas",
+)
+
+analise = st.Page(
+    "paginas/analise.py",
+    title="Análise da partida",
+    visibility="hidden",
+)
+
 paginas = st.navigation(
-    [
-        st.Page(
-            "paginas/inicio.py",
-            title="Início",
-            default=True,
-        ),
-        st.Page(
-            "paginas/partidas.py",
-            title="Partidas",
-        ),
-        st.Page(
-            "paginas/estatisticas.py",
-            title="Estatísticas",
-        ),
-        st.Page(
-            "paginas/probabilidades.py",
-            title="Probabilidades",
-        ),
-    ],
+    [inicio, partidas, analise],
     position="top",
 )
 

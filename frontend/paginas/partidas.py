@@ -7,143 +7,205 @@ import dados
 
 from componentes import (
     CHAVE_PARTIDA,
-    aviso_dados_falsos,
-    html,
-    rotulo_dia,
     escudo_html,
     formatar_hora,
+    html,
+    rotulo_dia,
 )
 
 
-st.title("Partidas")
+def exibir_partidas(prefixo):
 
-aviso_dados_falsos()
+    hoje = date.today()
 
-hoje = date.today()
-
-f1, f2 = st.columns([1, 2])
-
-periodo = f1.date_input(
-    "Período",
-    value=(
-        hoje,
-        hoje + timedelta(days=7),
-    ),
-    format="DD/MM/YYYY",
-)
-
-campeonatos = f2.multiselect(
-    "Campeonatos",
-    dados.listar_campeonatos(),
-    placeholder="Todos os campeonatos",
-)
-
-if not isinstance(periodo, tuple) or len(periodo) != 2:
-
-    st.info(
-        "Escolha a data final do período."
+    lateral, principal = st.columns(
+        [1, 3.5],
+        gap="medium",
     )
 
-    st.stop()
-
-inicio, fim = periodo
-
-partidas = dados.listar_partidas(
-    inicio,
-    fim,
-    campeonatos or None,
-)
-
-if partidas.empty:
-
-    st.warning(
-        "Nenhuma partida nesse período."
-    )
-
-    st.stop()
-
-st.caption(
-    f"{len(partidas)} partidas "
-    f"de {inicio:%d/%m} a {fim:%d/%m}"
-)
-
-
-def _analisar(partida_id):
-
-    st.session_state[
-        CHAVE_PARTIDA
-    ] = partida_id
-
-
-for dia, jogos_do_dia in partidas.groupby(
-    "data",
-    sort=True,
-):
-
-    destaque = (
-        "<b>HOJE</b>"
-        if dia == hoje
-        else ""
-    )
-
-    html(
-        f'<div class="pg-dia">'
-        f'{destaque}{rotulo_dia(dia)}/{dia:%Y}'
-        f'</div>'
-    )
-
-    for _, jogo in jogos_do_dia.iterrows():
+    with lateral:
 
         with st.container(border=True):
 
-            c_hora, c_jogo, c_liga, c_botao = (
-                st.columns(
-                    [0.8, 4.2, 2, 1.3],
-                    vertical_alignment="center",
+            st.markdown("**Campeonatos**")
+
+            campeonatos = st.multiselect(
+                "Competições",
+                dados.listar_campeonatos(),
+                default=dados.listar_campeonatos(),
+                key=f"{prefixo}_ligas",
+                label_visibility="collapsed",
+            )
+
+        with st.container(border=True):
+
+            st.markdown("**Calendário**")
+
+            dia = st.date_input(
+                "Data",
+                value=hoje,
+                format="DD/MM/YYYY",
+                key=f"{prefixo}_data",
+                label_visibility="collapsed",
+            )
+
+            periodo = st.toggle(
+                "Próximos 7 dias",
+                key=f"{prefixo}_periodo",
+            )
+
+    with principal:
+
+        pesquisa = st.text_input(
+            "Pesquisar",
+            placeholder="Pesquisar um time...",
+            key=f"{prefixo}_busca",
+            label_visibility="collapsed",
+        )
+
+        dias = [
+            dia + timedelta(days=i)
+            for i in range(-3, 4)
+        ]
+
+        selecionado = st.segmented_control(
+            "Calendário rápido",
+            options=dias,
+            default=dia,
+            format_func=lambda d: (
+                "Hoje"
+                if d == hoje
+                else rotulo_dia(d)
+            ),
+            key=f"{prefixo}_dias_{dia}",
+            label_visibility="collapsed",
+            width="stretch",
+        )
+
+        inicio = selecionado or dia
+
+        fim = (
+            inicio + timedelta(days=6)
+            if periodo
+            else inicio
+        )
+
+        partidas = dados.listar_partidas(
+            inicio,
+            fim,
+            campeonatos or None,
+        )
+
+        if pesquisa.strip():
+
+            termo = pesquisa.strip()
+
+            filtro = (
+                partidas["mandante"].str.contains(
+                    termo,
+                    case=False,
+                    regex=False,
+                    na=False,
+                )
+                |
+                partidas["visitante"].str.contains(
+                    termo,
+                    case=False,
+                    regex=False,
+                    na=False,
                 )
             )
 
-            with c_hora:
+            partidas = partidas[filtro]
 
-                hora = formatar_hora(
-                    jogo["hora"]
-                )
+        if partidas.empty:
 
-                html(
-                    f'<span class="pg-hora-lista">'
-                    f'{escape(hora)}</span>'
-                )
+            st.info("Nenhuma partida encontrada.")
+            return
 
-            with c_jogo:
+        st.caption(
+            f"{len(partidas)} partidas encontradas"
+        )
 
-                html(
-                    f'<div class="pg-jogo">'
-                    f'{escudo_html(jogo["mandante"], 36, True)}'
-                    f'{escape(jogo["mandante"])} '
-                    f'<span class="x">×</span> '
-                    f'{escape(jogo["visitante"])}'
-                    f'{escudo_html(jogo["visitante"], 36, False)}'
-                    f'</div>'
-                )
+        grupos = partidas.groupby(
+            ["data", "campeonato"],
+            sort=True,
+        )
 
-            with c_liga:
+        for (data_jogo, liga), jogos in grupos:
+
+            with st.container(border=True):
 
                 html(
-                    f'<span class="pg-liga">'
-                    f'{escape(jogo["campeonato"])}'
-                    f'</span>'
+                    f'<div class="pg-v2-liga">'
+                    f'{escape(liga)}</div>'
                 )
 
-            if c_botao.button(
-                "Analisar",
-                key=f"analisar-{jogo['partida_id']}",
-                icon=":material/arrow_forward:",
-                icon_position="right",
-                width="stretch",
-                on_click=_analisar,
-                args=(jogo["partida_id"],),
-            ):
+                st.caption(rotulo_dia(data_jogo))
 
-                st.switch_page(
-                    "paginas/estatisticas.py"
-                )
+                for _, jogo in jogos.iterrows():
+
+                    partida_id = jogo["partida_id"]
+
+                    chave = (
+                        f"pg_match_{prefixo}_"
+                        f"{partida_id}"
+                    )
+
+                    with st.container(key=chave):
+
+                        hora = formatar_hora(
+                            jogo["hora"]
+                        )
+
+                        mandante = jogo["mandante"]
+                        visitante = jogo["visitante"]
+
+                        html(
+                            '<div class="pg-match-row">'
+
+                            '<div class="pg-match-hour">'
+                            f'{escape(hora)}'
+                            '</div>'
+
+                            '<div class="pg-match-teams">'
+
+                            '<div class="pg-v2-time">'
+                            f'{escudo_html(mandante, 24, True)}'
+                            f'{escape(mandante)}'
+                            '</div>'
+
+                            '<div class="pg-v2-time">'
+                            f'{escudo_html(visitante, 24, False)}'
+                            f'{escape(visitante)}'
+                            '</div>'
+
+                            '</div>'
+
+                            '<div class="pg-match-arrow">'
+                            '&#8250;'
+                            '</div>'
+
+                            '</div>'
+                        )
+
+                        if st.button(
+                            f"Abrir {mandante} x {visitante}",
+                            key=f"abrir_{chave}",
+                            width="stretch",
+                        ):
+
+                            st.session_state[
+                                CHAVE_PARTIDA
+                            ] = partida_id
+
+                            st.switch_page(
+                                "paginas/analise.py"
+                            )
+
+
+if __name__ == "__main__":
+
+    st.title("Partidas")
+
+    exibir_partidas("partidas")

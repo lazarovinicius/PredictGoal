@@ -206,6 +206,30 @@ def build_venue_statistics(form):
         "aproveitamento": form["points_percentage"],
     }
 
+def get_recent_matches(
+    history,
+    team,
+    before_date,
+    limit=10,
+):
+
+    matches = get_team_history(
+        history,
+        team,
+        before_date,
+    ).sort_values(
+        "date", ascending=False
+    ).head(limit)
+
+    return pd.DataFrame({
+        "data": pd.to_datetime(matches["date"]).dt.date,
+        "campeonato": "Premier League",
+        "mandante": matches["home_team"],
+        "visitante": matches["away_team"],
+        "gols_mandante": matches["home_goals"],
+        "gols_visitante": matches["away_goals"],
+    }).reset_index(drop=True)
+
 
 def build_team_statistics(
     history,
@@ -245,6 +269,13 @@ def build_team_statistics(
 
     return {
         "nome": team,
+
+        "partidas_recentes": get_recent_matches(
+            history,
+            team,
+            before_date,
+            limit=10,
+        ),
 
         "ultimos_5": get_recent_results(
             history,

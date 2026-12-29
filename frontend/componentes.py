@@ -429,3 +429,531 @@ def tema_grafico(grafico: alt.Chart) -> alt.Chart:
         )
         .configure_legend(labelColor=TEXTO, labelFontSize=13, symbolType="square", labelLimit=0)
     )
+
+
+_CSS_V2 = """
+<style>
+
+:root {
+    --pg-cond: Arial, sans-serif;
+    --pg-amarelo: #FACC15;
+    --pg-borda: #2B303A;
+    --pg-sup: #1B1E25;
+    --pg-suave: #9CA3AF;
+    --pg-texto: #F1F3F5;
+}
+
+.stApp {
+    background: #101216;
+}
+
+.block-container {
+    max-width: 1250px;
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+h1, h2, h3 {
+    font-family: Arial, sans-serif !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+}
+
+h1 {
+    font-size: 1.7rem !important;
+}
+
+[data-testid="stHeader"] {
+    background: #171A20;
+}
+
+[data-testid="stSidebar"] {
+    background: #171A20;
+    border-right: 1px solid #2B303A;
+}
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+    border-radius: 14px;
+}
+
+.stButton button {
+    border-radius: 9px;
+    font-size: .85rem;
+}
+
+.pg-secao {
+    margin: 1.5rem 0 .8rem;
+}
+
+.pg-secao h3,
+.stMarkdown .pg-secao h3 {
+    font-family: Arial, sans-serif !important;
+    font-size: 1.1rem !important;
+    font-weight: 700 !important;
+    border-left: 3px solid #FACC15;
+}
+
+.pg-placar {
+    border-radius: 16px;
+    overflow: hidden;
+    background: #1B1E25;
+}
+
+.pg-placar-topo {
+    background: #222630;
+    color: #FACC15;
+    font-size: .8rem;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.pg-placar-linha {
+    padding: 1.5rem 1rem;
+}
+
+.pg-time,
+.pg-time.fora {
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
+}
+
+.pg-time.fora img,
+.pg-time.fora .pg-sigla {
+    order: -1;
+}
+
+.pg-nome {
+    font-family: Arial, sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    text-transform: none;
+}
+
+.pg-hora {
+    font-size: 1.8rem;
+    border: none;
+}
+
+.pg-forma span {
+    border-radius: 7px;
+    font-size: .8rem;
+}
+
+.pg-comp-valor {
+    font-size: 1rem;
+}
+
+.pg-comp-rotulo {
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.pg-comp-barra {
+    height: 6px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.pg-probs {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #1B1E25;
+}
+
+.pg-prob-valor {
+    font-size: 2.2rem;
+}
+
+.pg-destaque {
+    border-radius: 8px;
+    font-size: .9rem;
+}
+
+.pg-barra-prob {
+    height: 7px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.pg-v2-time {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 0;
+    font-size: .9rem;
+    font-weight: 500;
+    color: #F1F3F5;
+}
+
+.pg-v2-hora {
+    text-align: center;
+    color: #9CA3AF;
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.pg-v2-liga {
+    font-size: .95rem;
+    font-weight: 700;
+    color: #FACC15;
+    padding: 10px 0;
+}
+
+.pg-sigla {
+    border-radius: 6px;
+    font-size: .65rem;
+}
+
+</style>
+"""
+
+
+def aplicar_estilo():
+    st.html(_CSS)
+    st.html(_CSS_V2)
+
+
+_CSS_NAVEGACAO = """
+<style>
+
+.block-container {
+    padding-top: 4.5rem !important;
+}
+
+.pg-match-row {
+    display: grid;
+    grid-template-columns: 65px 1fr 24px;
+    align-items: center;
+    gap: 14px;
+    padding: 9px 12px;
+    min-height: 76px;
+    border-bottom: 1px solid #2B303A;
+}
+
+.pg-match-hour {
+    color: #9CA3AF;
+    font-size: .85rem;
+    text-align: center;
+    border-right: 1px solid #30343D;
+}
+
+.pg-match-arrow {
+    color: #9CA3AF;
+    font-size: 1.6rem;
+    text-align: center;
+}
+
+.pg-match-teams {
+    min-width: 0;
+}
+
+.pg-v2-time {
+    font-size: .88rem;
+    padding: 2px 0;
+}
+
+div[class*="st-key-pg_match_"] {
+    position: relative;
+    border-radius: 8px;
+    transition: background .15s;
+}
+
+div[class*="st-key-pg_match_"]:hover {
+    background: #252A33;
+}
+
+div[class*="st-key-pg_match_"]
+[data-testid="stButton"] {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+}
+
+div[class*="st-key-pg_match_"]
+[data-testid="stButton"] button {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+div[class*="st-key-pg_match_"]:focus-within {
+    outline: 2px solid #FACC15;
+}
+
+.pg-v2-liga {
+    padding: 4px 0;
+}
+
+[data-testid="stSegmentedControl"] button {
+    border-radius: 8px;
+    font-size: .85rem;
+}
+
+.pg-placar {
+    margin-bottom: .3rem;
+}
+
+.pg-placar-linha {
+    padding: 1rem;
+}
+
+.pg-secao {
+    margin-top: 1.2rem;
+}
+
+.pg-rotulo {
+    letter-spacing: normal;
+}
+
+</style>
+"""
+
+
+def aplicar_estilo():
+    st.html(_CSS)
+    st.html(_CSS_V2)
+    st.html(_CSS_NAVEGACAO)
+
+
+_CSS_H2H = """
+<style>
+
+.pg-h2h-titulo {
+    text-align: center;
+    color: #9CA3AF;
+    font-size: .85rem;
+    margin-bottom: 16px;
+}
+
+.pg-h2h-resumo {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: end;
+    margin-bottom: 20px;
+}
+
+.pg-h2h-resumo > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.pg-h2h-resumo strong {
+    font-size: 30px;
+}
+
+.pg-h2h-resumo small {
+    color: #9CA3AF;
+    font-size: 12px;
+}
+
+.pg-h2h-jogo {
+    padding: 14px 0;
+    border-bottom: 1px solid #30343D;
+}
+
+.pg-h2h-jogo:last-child {
+    border-bottom: none;
+}
+
+.pg-h2h-data {
+    text-align: center;
+    font-size: 11px;
+    color: #9CA3AF;
+    margin-bottom: 8px;
+}
+
+.pg-h2h-linha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 75px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+
+.pg-h2h-casa,
+.pg-h2h-fora {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pg-h2h-casa {
+    justify-content: flex-end;
+    text-align: right;
+}
+
+.pg-h2h-fora {
+    justify-content: flex-start;
+}
+
+.pg-h2h-placar {
+    background: #30343D;
+    border-radius: 8px;
+    padding: 8px;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.pg-h2h-linha .perdedor {
+    color: #9CA3AF;
+    font-weight: 400;
+}
+
+</style>
+"""
+
+
+def aplicar_estilo():
+    st.html(_CSS)
+    st.html(_CSS_V2)
+    st.html(_CSS_NAVEGACAO)
+    st.html(_CSS_H2H)
+
+
+_CSS_CORRECAO_CLIQUE = """
+<style>
+
+div[class*="st-key-pg_match_"] {
+    position: relative !important;
+    isolation: isolate;
+    overflow: visible !important;
+    cursor: pointer;
+    height: auto !important;
+    min-height: 88px;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+div[class*="st-key-pg_match_"]
+[data-testid="stVerticalBlock"] {
+    position: static !important;
+    gap: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+}
+
+div[class*="st-key-pg_match_"]
+[data-testid="stElementContainer"]:has(
+    [data-testid="stButton"]
+) {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 20 !important;
+}
+
+div[class*="st-key-pg_match_"]
+[data-testid="stButton"] {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+div[class*="st-key-pg_match_"]
+[data-testid="stButton"] button {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    opacity: 0 !important;
+    cursor: pointer !important;
+}
+
+.pg-match-row {
+    display: grid;
+    grid-template-columns: 65px minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: 14px;
+    min-height: 88px;
+    height: auto !important;
+    padding: 12px 14px;
+    box-sizing: border-box;
+    overflow: visible !important;
+    pointer-events: none;
+}
+
+.pg-match-teams {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    height: auto !important;
+    overflow: visible !important;
+}
+
+.pg-match-row .pg-v2-time {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 28px;
+    height: auto !important;
+    line-height: 1.4;
+    padding: 2px 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible !important;
+}
+
+.pg-match-row .pg-v2-time img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.pg-match-hour {
+    align-self: center;
+    line-height: 1.4;
+}
+
+.pg-match-arrow {
+    align-self: center;
+    line-height: 1;
+}
+
+div[class*="st-key-pg_match_"]:hover {
+    background: #252A33;
+}
+
+div[class*="st-key-pg_match_"]:focus-within {
+    outline: 2px solid #FACC15;
+}
+
+@media (max-width: 640px) {
+
+    .pg-match-row {
+        grid-template-columns: 48px minmax(0, 1fr) 16px;
+        gap: 8px;
+        padding: 12px 8px;
+    }
+
+    .pg-match-row .pg-v2-time {
+        font-size: .82rem;
+    }
+
+}
+
+</style>
+"""
+
+
+def aplicar_estilo():
+    st.html(_CSS)
+    st.html(_CSS_V2)
+    st.html(_CSS_NAVEGACAO)
+    st.html(_CSS_H2H)
+    st.html(_CSS_CORRECAO_CLIQUE)
