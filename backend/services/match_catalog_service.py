@@ -5,6 +5,11 @@ from backend.services.match_feature_service import (
     find_match,
 )
 
+from backend.services.match_schedule_service import (
+    load_match_schedule,
+    get_match_schedule,
+)
+
 
 LEAGUE_NAME = "Premier League"
 
@@ -39,43 +44,67 @@ def listar_partidas(
     if inicio > fim:
         raise ValueError("Intervalo de datas invalido.")
 
-    matches = load_match_catalog()
-
-    dates = pd.to_datetime(matches["date"]).dt.normalize()
-
-    selected = matches.loc[
-        (dates >= inicio)
-        & (dates <= fim)
-    ].copy()
+    columns = [
+        "partida_id",
+        "data",
+        "hora",
+        "campeonato",
+        "mandante",
+        "visitante",
+        "estadio",
+    ]
 
     if (
         campeonatos is not None
         and LEAGUE_NAME not in campeonatos
     ):
+        return pd.DataFrame(columns=columns)
 
-        selected = selected.iloc[0:0].copy()
+    matches = load_match_catalog()
 
-    result = pd.DataFrame({
+    schedule = load_match_schedule()
 
-        "partida_id": selected["match_id"],
+    records = []
 
-        "data": pd.to_datetime(
-            selected["date"]
-        ).dt.date,
+    for match in matches.itertuples(index=False):
 
-        "hora": None,
+        timing = get_match_schedule(
+            match.date,
+            match.home_team,
+            match.away_team,
+            schedule=schedule,
+        )
 
-        "campeonato": LEAGUE_NAME,
+        date = pd.Timestamp(timing["data"])
 
-        "mandante": selected["home_team"],
+        if not inicio <= date <= fim:
+            continue
 
-        "visitante": selected["away_team"],
+        records.append({
 
-        "estadio": None,
-    })
+            "partida_id": match.match_id,
+
+            "data": timing["data"],
+
+            "hora": timing["hora"],
+
+            "campeonato": LEAGUE_NAME,
+
+            "mandante": match.home_team,
+
+            "visitante": match.away_team,
+
+            "estadio": None,
+        })
+
+    result = pd.DataFrame(
+        records,
+        columns=columns,
+    )
 
     return result.sort_values(
-        ["data", "partida_id"]
+        ["data", "hora", "partida_id"],
+        na_position="last",
     ).reset_index(drop=True)
 
 
@@ -88,12 +117,25 @@ def obter_partida(partida_id):
         partida_id,
     )
 
+    timing = get_match_schedule(
+        match.date,
+        match.home_team,
+        match.away_team,
+    )
+
     return {
+
         "partida_id": match.match_id,
-        "data": pd.Timestamp(match.date).date(),
-        "hora": None,
+
+        "data": timing["data"],
+
+        "hora": timing["hora"],
+
         "campeonato": LEAGUE_NAME,
+
         "mandante": match.home_team,
+
         "visitante": match.away_team,
+
         "estadio": None,
     }

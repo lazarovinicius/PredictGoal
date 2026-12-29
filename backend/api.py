@@ -21,6 +21,11 @@ from backend.services.model_metrics_service import (
     metricas_modelo,
 )
 
+from backend.operational.dixon_coles_service import (
+    probabilidades_dixon_coles,
+    comparar_modelos,
+)
+
 
 USANDO_DADOS_FALSOS = False
 
@@ -32,14 +37,8 @@ DADOS_ATUAIS_PROVISORIOS = True
 
 PUBLICACAO_AUTORIZADA = False
 
-__all__ += [
-    "DADOS_ATUAIS_PROVISORIOS",
-    "PUBLICACAO_AUTORIZADA",
-]
-
 
 __all__ = [
-
     "listar_campeonatos",
     "listar_temporadas",
     "listar_partidas",
@@ -48,17 +47,11 @@ __all__ = [
     "probabilidades",
     "explicacao_shap",
     "metricas_modelo",
+    "probabilidades_dixon_coles",
+    "comparar_modelos",
     "USANDO_DADOS_FALSOS",
     "MODO_DEMONSTRACAO_HISTORICA",
     "TEMPORADA_ATUAL_DISPONIVEL",
-]
-
-from backend.operational.dixon_coles_service import (
-    probabilidades_dixon_coles,
-    comparar_modelos,
-)
-
-__all__ += [
-    "probabilidades_dixon_coles",
-    "comparar_modelos",
+    "DADOS_ATUAIS_PROVISORIOS",
+    "PUBLICACAO_AUTORIZADA",
 ]

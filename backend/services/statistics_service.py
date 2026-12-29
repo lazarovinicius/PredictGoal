@@ -1,3 +1,4 @@
+import json
 import pandas as pd
 
 from backend.services.match_feature_service import (
@@ -19,8 +20,147 @@ from backend.features.head_to_head import (
     get_head_to_head_history,
 )
 
+from backend.preprocessing.build_operational_dataset import (
+    OUTPUT_DIR,
+    calculate_file_hash,
+)
 
-def get_recent_results(history, team, before_date, limit):
+
+def load_complementary_statistics():
+
+    directory = OUTPUT_DIR / "provisional"
+
+    path = directory / "operational_statistics.csv"
+    audit_path = directory / "operational_audit.json"
+
+    if not path.exists() or not audit_path.exists():
+        return pd.DataFrame()
+
+    audit = json.loads(
+        audit_path.read_text(encoding="utf-8")
+    )
+
+    if not audit["validation"]["validation_passed"]:
+        raise ValueError("Base estatistica invalida.")
+
+    expected_hash = audit["output_files"][
+        path.name
+    ]["sha256"]
+
+    if calculate_file_hash(path) != expected_hash:
+        raise ValueError(
+            "Integridade das estatisticas violada."
+        )
+
+    statistics = pd.read_csv(path)
+
+    statistics["date"] = pd.to_datetime(
+        statistics["date"],
+        errors="raise",
+    ).dt.normalize()
+
+    return statistics
+
+
+def get_complementary_statistics(
+    history,
+    team,
+    before_date,
+    limit=10,
+):
+
+    statistics = load_complementary_statistics()
+
+    empty_result = {
+        "finalizacoes_media": None,
+        "finalizacoes_no_alvo_media": None,
+        "escanteios_media": None,
+        "posse_media": None,
+    }
+
+    if statistics.empty:
+        return empty_result
+
+    recent_matches = get_team_history(
+        history,
+        team,
+        before_date,
+    ).head(limit)
+
+    cutoff = min(
+        pd.Timestamp(before_date).normalize(),
+        pd.Timestamp.today().normalize(),
+    )
+
+    selected = statistics.loc[
+        statistics["match_id"].isin(
+            recent_matches["match_id"]
+        )
+        & (statistics["date"] < cutoff)
+        & (
+            (statistics["home_team"] == team)
+            | (statistics["away_team"] == team)
+        )
+    ]
+
+    if selected.empty:
+        return empty_result
+
+    values = {
+        "shots": [],
+        "target": [],
+        "corners": [],
+    }
+
+    for match in selected.itertuples(index=False):
+
+        side = (
+            "home"
+            if match.home_team == team
+            else "away"
+        )
+
+        for metric in values:
+
+            value = getattr(
+                match,
+                f"{side}_{metric}",
+                None,
+            )
+
+            if pd.notna(value):
+                values[metric].append(float(value))
+
+    def average(items):
+
+        if not items:
+            return None
+
+        return round(
+            sum(items) / len(items),
+            2,
+        )
+
+    return {
+        "finalizacoes_media": average(
+            values["shots"]
+        ),
+        "finalizacoes_no_alvo_media": average(
+            values["target"]
+        ),
+        "escanteios_media": average(
+            values["corners"]
+        ),
+        "posse_media": None,
+    }
+
+
+def get_recent_results(
+    history,
+    team,
+    before_date,
+    limit,
+):
 
     matches = get_team_history(
         history,
@@ -66,7 +206,12 @@ def build_venue_statistics(form):
         "aproveitamento": form["points_percentage"],
     }
 
-def build_team_statistics(history, team, before_date):
+
+def build_team_statistics(
+    history,
+    team,
+    before_date,
+):
 
     form = calculate_team_form(
         history,
@@ -89,6 +234,13 @@ def build_team_statistics(history, team, before_date):
         before_date,
         venue="away",
         window=10,
+    )
+
+    complementary = get_complementary_statistics(
+        history,
+        team,
+        before_date,
+        limit=10,
     )
 
     return {
@@ -116,13 +268,7 @@ def build_team_statistics(history, team, before_date):
             "avg_goals_conceded"
         ],
 
-        "finalizacoes_media": None,
-
-        "finalizacoes_no_alvo_media": None,
-
-        "posse_media": None,
-
-        "escanteios_media": None,
+        **complementary,
 
         "jogos_sem_sofrer_gol": form[
             "clean_sheets"
@@ -136,6 +282,7 @@ def build_team_statistics(history, team, before_date):
             away_form
         ),
     }
+
 
 def build_head_to_head(
     history,
@@ -170,6 +317,7 @@ def build_head_to_head(
     })
 
     return result.reset_index(drop=True)
+
 
 def estatisticas_partida(partida_id):
 
