@@ -1,3 +1,4 @@
+import json
 import numpy as np
 import pandas as pd
 
@@ -23,11 +24,48 @@ from backend.services.prediction_service import (
     predict_match,
 )
 
+
 def load_match_catalog():
 
-    matches = load_matches()
+    from backend.preprocessing.build_operational_dataset import (
+        OUTPUT_DIR,
+        calculate_file_hash,
+    )
 
-    return matches.copy()
+    directory = OUTPUT_DIR / "provisional"
+    path = directory / "operational_matches.csv"
+    audit_path = directory / "operational_audit.json"
+
+    if not path.exists() or not audit_path.exists():
+        return load_matches().copy()
+
+    audit = json.loads(
+        audit_path.read_text(encoding="utf-8")
+    )
+
+    if not audit["validation"]["validation_passed"]:
+        raise ValueError("Base operacional invalida.")
+
+    expected_hash = audit["output_files"][
+        path.name
+    ]["sha256"]
+
+    if calculate_file_hash(path) != expected_hash:
+        raise ValueError("Integridade da base violada.")
+
+    matches = pd.read_csv(path)
+
+    matches["date"] = pd.to_datetime(
+        matches["date"],
+        errors="raise",
+    ).dt.normalize()
+
+    if matches["match_id"].duplicated().any():
+        raise ValueError("Partidas duplicadas.")
+
+    return matches.sort_values(
+        ["date", "match_id"]
+    ).reset_index(drop=True)
 
 
 def find_match(matches, match_id):
@@ -37,13 +75,11 @@ def find_match(matches, match_id):
     ]
 
     if selected.empty:
-
         raise KeyError(
             f"Partida nao encontrada: {match_id}"
         )
 
     if len(selected) != 1:
-
         raise ValueError(
             "Identificador de partida duplicado."
         )
@@ -59,6 +95,8 @@ def get_pre_match_history(matches, before_date):
         before_date
     ).normalize()
 
+    today = pd.Timestamp.today().normalize()
+
     dates = pd.to_datetime(
         matches["date"],
         errors="raise",
@@ -66,6 +104,7 @@ def get_pre_match_history(matches, before_date):
 
     history = matches.loc[
         (dates < before_date)
+        & (dates < today)
         & (matches["status"] == "finished")
     ].copy()
 
@@ -74,6 +113,7 @@ def get_pre_match_history(matches, before_date):
     return history.sort_values(
         ["date", "match_id"]
     ).reset_index(drop=True)
+
 
 def generate_match_features(match_id):
 
@@ -98,8 +138,19 @@ def generate_match_features(match_id):
         before_date,
     )
 
+    standings_matches = matches.copy()
+
+    future_mask = (
+        standings_matches["date"]
+        >= pd.Timestamp.today().normalize()
+    )
+
+    standings_matches.loc[
+        future_mask, "status"
+    ] = "scheduled"
+
     standings = calculate_standings(
-        matches,
+        standings_matches,
         match.season,
         before_date,
     )
@@ -143,7 +194,6 @@ def generate_match_features(match_id):
         len(generated_features) != EXPECTED_FEATURES
         or set(generated_features) != set(feature_names)
     ):
-
         raise ValueError(
             "Caracteristicas geradas incompativeis."
         )
@@ -158,7 +208,6 @@ def generate_match_features(match_id):
     if np.isinf(
         result[feature_names].to_numpy(dtype=float)
     ).any():
-
         raise ValueError(
             "Caracteristicas com valores infinitos."
         )
@@ -166,6 +215,7 @@ def generate_match_features(match_id):
     return result[
         metadata_columns + feature_names
     ].copy()
+
 
 def predict_match_by_id(match_id, top_n=5):
 

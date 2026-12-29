@@ -24,9 +24,18 @@ from backend.services.model_metrics_service import (
 
 USANDO_DADOS_FALSOS = False
 
-MODO_DEMONSTRACAO_HISTORICA = True
+MODO_DEMONSTRACAO_HISTORICA = False
 
-TEMPORADA_ATUAL_DISPONIVEL = False
+TEMPORADA_ATUAL_DISPONIVEL = True
+
+DADOS_ATUAIS_PROVISORIOS = True
+
+PUBLICACAO_AUTORIZADA = False
+
+__all__ += [
+    "DADOS_ATUAIS_PROVISORIOS",
+    "PUBLICACAO_AUTORIZADA",
+]
 
 
 __all__ = [
@@ -42,4 +51,14 @@ __all__ = [
     "USANDO_DADOS_FALSOS",
     "MODO_DEMONSTRACAO_HISTORICA",
     "TEMPORADA_ATUAL_DISPONIVEL",
+]
+
+from backend.operational.dixon_coles_service import (
+    probabilidades_dixon_coles,
+    comparar_modelos,
+)
+
+__all__ += [
+    "probabilidades_dixon_coles",
+    "comparar_modelos",
 ]
