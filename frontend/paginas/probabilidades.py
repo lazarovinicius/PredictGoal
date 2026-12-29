@@ -90,10 +90,11 @@ def exibir_probabilidades_partida(partida):
                 f'<div class="pg-prob" '
                 f'style="border-top-color:{cor}">'
                 f'<div class="pg-rotulo">'
-                f'{escape(rotulo)}{destaque}</div>'
+                f'{escape(rotulo)}</div>'
                 f'<div class="pg-prob-valor">'
-                f'{formatar_pct(valor)}</div></div>'
-            )
+                f'{formatar_pct(valor)}</div>'
+                f'{destaque}</div>'
+                            )
 
         barra = "".join(
             f'<i style="width:{valor * 100:.2f}%;'
@@ -195,229 +196,161 @@ def exibir_probabilidades_partida(partida):
         )
 
 
-    secao(
-        "Por que o Random Forest prevê isso?",
-        "Explicabilidade com SHAP",
-    )
+    
+    secao("Análise inteligente")
 
+    with st.spinner("Analisando a partida..."):
 
-    with st.spinner("Analisando os fatores da previsão..."):
+        shap = dados.explicacao_shap(partida_id)
 
-        shap = dados.explicacao_shap(
-            partida_id
-        )
-
-
-    contrib = shap[
-        "contribuicoes"
-    ].copy()
-
-
-    classes = {
-        "home_win": f"vitória do {mandante}",
-        "away_win": f"vitória do {visitante}",
-        "draw": "empate",
-        "vitoria_mandante": f"vitória do {mandante}",
-        "vitoria_visitante": f"vitória do {visitante}",
-        "empate": "empate",
-    }
-
-
-    classe_explicada = classes.get(
-        shap["classe"],
-        str(shap["classe"]),
-    )
-
-
-    st.info(
-        f"Resultado explicado: {classe_explicada}. "
-        f"Probabilidade base do modelo: "
-        f"{formatar_pct(shap['valor_base'])}."
-    )
-
+    contrib = shap["contribuicoes"].copy()
 
     contrib["valor_shap"] = pd.to_numeric(
         contrib["valor_shap"],
         errors="coerce",
     )
 
-    contrib = contrib.dropna(
-        subset=["valor_shap"]
-    )
+    classes = {
+        "home_win": "vitoria_mandante",
+        "away_win": "vitoria_visitante",
+        "draw": "empate",
+        "vitoria_mandante": "vitoria_mandante",
+        "vitoria_visitante": "vitoria_visitante",
+        "empate": "empate",
+    }
 
-    contrib["impacto_absoluto"] = (
-        contrib["valor_shap"].abs()
-    )
+    chave = classes.get(shap["classe"])
 
-    contrib = contrib.sort_values(
-        "impacto_absoluto",
-        ascending=False,
-    )
+    resultados = {
+        "vitoria_mandante": f"Vitória do {mandante}",
+        "vitoria_visitante": f"Vitória do {visitante}",
+        "empate": "Empate",
+    }
 
-    contrib = contrib.loc[
-        contrib["impacto_absoluto"] > 0
-    ].head(10).copy()
+    def simplificar_fator(feature):
 
+        nome = str(feature).lower()
 
-    contrib["efeito"] = contrib[
-        "valor_shap"
-    ].map(
-        lambda valor: (
-            "Aumenta a probabilidade"
-            if valor > 0
-            else "Diminui a probabilidade"
-        )
-    )
-
-
-    if not contrib.empty:
-
-        grafico = (
-            alt.Chart(contrib)
-            .mark_bar(height=20)
-            .encode(
-                y=alt.Y(
-                    "feature:N",
-                    title=None,
-                    sort=contrib["feature"].tolist(),
-                ),
-                x=alt.X(
-                    "valor_shap:Q",
-                    title="Impacto na probabilidade",
-                    axis=alt.Axis(
-                        format="+.1%"
-                    ),
-                ),
-                color=alt.Color(
-                    "efeito:N",
-                    scale=alt.Scale(
-                        domain=[
-                            "Aumenta a probabilidade",
-                            "Diminui a probabilidade",
-                        ],
-                        range=[
-                            COR_MANDANTE,
-                            COR_CONTRA,
-                        ],
-                    ),
-                    legend=alt.Legend(
-                        orient="top",
-                        title=None,
-                    ),
-                ),
-                tooltip=[
-                    alt.Tooltip(
-                        "feature:N",
-                        title="Fator",
-                    ),
-                    alt.Tooltip(
-                        "valor_feature:Q",
-                        title="Valor",
-                    ),
-                    alt.Tooltip(
-                        "valor_shap:Q",
-                        title="Impacto",
-                        format="+.2%",
-                    ),
-                ],
+        if "elo" in nome:
+            return (
+                "A comparação da força das equipes "
+                "favorece esse resultado."
             )
-            .properties(
-                height=max(
-                    150,
-                    36 * len(contrib),
-                )
+
+        if "classificação" in nome:
+            return (
+                "A situação das equipes na tabela "
+                "favorece essa previsão."
             )
-        )
 
-        regra_zero = (
-            alt.Chart(
-                pd.DataFrame({"zero": [0]})
+        if "saldo" in nome:
+            return (
+                "A diferença entre gols marcados "
+                "e sofridos influencia a previsão."
             )
-            .mark_rule(color="#71717A")
-            .encode(x="zero:Q")
-        )
 
-        st.altair_chart(
-            tema_grafico(
-                grafico + regra_zero
-            ),
-            width="stretch",
-        )
+        if "pontos" in nome:
+            return (
+                "O desempenho das equipes nas "
+                "partidas anteriores favorece "
+                "esse resultado."
+            )
 
-    else:
+        if "gols sofridos" in nome:
+            return (
+                "O desempenho defensivo das equipes "
+                "favorece essa previsão."
+            )
 
-        st.info(
-            "Nenhuma contribuição relevante disponível."
-        )
+        if "gols marcados" in nome:
+            return (
+                "O desempenho ofensivo das equipes "
+                "favorece esse resultado."
+            )
 
+        if "descanso" in nome or "dias desde" in nome:
+            return (
+                "O intervalo de descanso entre "
+                "as partidas influencia a previsão."
+            )
 
-    secao("Análise inteligente")
+        if "confronto" in nome:
+            return (
+                "O histórico de confrontos entre "
+                "as equipes favorece esse resultado."
+            )
 
+        if "forma" in nome or "recente" in nome:
+            return (
+                "O desempenho recente das equipes "
+                "favorece essa previsão."
+            )
+
+        return None
 
     positivos = contrib.loc[
         contrib["valor_shap"] > 0
-    ].head(3)
+    ].sort_values(
+        "valor_shap",
+        ascending=False,
+    )
 
-    negativos = contrib.loc[
-        contrib["valor_shap"] < 0
-    ].head(3)
+    motivos = []
 
+    for _, linha in positivos.iterrows():
+
+        motivo = simplificar_fator(
+            linha["feature"]
+        )
+
+        if motivo and motivo not in motivos:
+            motivos.append(motivo)
+
+        if len(motivos) == 3:
+            break
 
     with st.container(border=True):
 
-        st.markdown(
-            f"O Random Forest estima "
-            f"**{formatar_pct(probs_rf['vitoria_mandante'])}** "
-            f"de vitória do **{mandante}**, "
-            f"**{formatar_pct(probs_rf['empate'])}** "
-            f"de empate e "
-            f"**{formatar_pct(probs_rf['vitoria_visitante'])}** "
-            f"de vitória do **{visitante}**."
-        )
+        st.caption("Previsão do Random Forest")
 
-        st.markdown(
-            f"**Fatores que aumentam a probabilidade "
-            f"de {classe_explicada}:**"
-        )
-
-        if positivos.empty:
-
-            st.caption(
-                "Nenhum fator entre os exibidos."
-            )
-
-        for _, linha in positivos.iterrows():
+        if chave in resultados:
 
             st.markdown(
-                f"- {linha['feature']}: "
-                f"+{linha['valor_shap'] * 100:.2f} p.p."
+                f"### {resultados[chave]}"
             )
-
-        st.markdown(
-            f"**Fatores que diminuem a probabilidade "
-            f"de {classe_explicada}:**"
-        )
-
-        if negativos.empty:
-
-            st.caption(
-                "Nenhum fator entre os exibidos."
-            )
-
-        for _, linha in negativos.iterrows():
 
             st.markdown(
-                f"- {linha['feature']}: "
-                f"{linha['valor_shap'] * 100:.2f} p.p."
+                f"## {formatar_pct(probs_rf[chave])}"
             )
 
+            st.markdown(
+                "**Por que essa previsão?**"
+            )
+
+            if motivos:
+
+                for motivo in motivos:
+                    st.markdown(f"- {motivo}")
+
+            else:
+
+                st.caption(
+                    "Não há uma explicação simplificada "
+                    "disponível para esta partida."
+                )
+
+        else:
+
+            st.info(
+                "Explicação indisponível."
+            )
 
     st.caption(
-        "As contribuições SHAP explicam exclusivamente "
-        "o Random Forest. Não representam causas "
-        "comprovadas do resultado nem explicam "
-        "o Dixon-Coles."
+        "Explicação baseada nos fatores identificados "
+        "pelo SHAP no modelo Random Forest. "
+        "A previsão não garante o resultado da partida."
     )
+
 
 
     secao("Desempenho científico dos modelos")

@@ -957,3 +957,176 @@ def aplicar_estilo():
     st.html(_CSS_NAVEGACAO)
     st.html(_CSS_H2H)
     st.html(_CSS_CORRECAO_CLIQUE)
+    st.html(_CSS_ALINHAMENTO_PROB)
+
+
+
+_CSS_MOBILE = """
+<style>
+
+@media (max-width: 640px) {
+
+    .block-container {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+        padding-top: 3.8rem !important;
+    }
+
+    /* Cartões de probabilidades */
+
+    .pg-probs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pg-prob {
+        padding: 12px 6px;
+        min-width: 0;
+        text-align: center;
+        border-top-width: 4px !important;
+    }
+
+    .pg-prob + .pg-prob {
+        border-left: 1px solid #30343D;
+    }
+
+    .pg-prob-valor {
+        font-size: clamp(1.1rem, 5vw, 1.7rem);
+        margin-top: 8px;
+    }
+
+    .pg-prob .pg-rotulo {
+        font-size: .62rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .pg-prob .pg-tag {
+        display: block;
+        width: fit-content;
+        margin: 5px auto;
+        padding: 3px;
+        font-size: .48rem;
+        letter-spacing: 0;
+    }
+
+    /* Cabeçalho da partida */
+
+    .pg-placar-linha {
+        padding: 14px 8px;
+        gap: 6px;
+    }
+
+    .pg-time img {
+        width: 54px !important;
+        height: 54px !important;
+    }
+
+    .pg-nome {
+        font-size: .85rem;
+    }
+
+    .pg-hora {
+        font-size: 1.5rem;
+        padding: 4px;
+    }
+
+    .pg-placar-rodape {
+        font-size: .75rem;
+    }
+
+    /* Comparação de estatísticas */
+
+    .pg-comp-linha {
+        grid-template-columns:
+            30px 1fr minmax(80px, 100px) 1fr 30px;
+        gap: 6px;
+        padding: 12px 0;
+    }
+
+    .pg-comp-rotulo {
+        font-size: .72rem;
+    }
+
+    .pg-comp-valor {
+        font-size: .9rem;
+    }
+
+    .pg-comp-cab {
+        font-size: .85rem;
+    }
+
+    /* Listagem das partidas */
+
+    .pg-match-row {
+        min-height: 76px;
+        padding: 8px 4px;
+        gap: 6px;
+    }
+
+    div[class*="st-key-pg_match_"] {
+        min-height: 76px;
+    }
+
+    .pg-match-row .pg-v2-time {
+        font-size: .82rem;
+        gap: 7px;
+    }
+
+    /* Espaçamento geral */
+
+    .pg-secao {
+        margin: 1rem 0 .6rem;
+    }
+
+    .pg-secao h3 {
+        font-size: 1.05rem !important;
+    }
+
+    [data-testid="stAlert"] {
+        font-size: .78rem;
+    }
+
+}
+
+</style>
+"""
+
+
+def aplicar_estilo():
+    st.html(_CSS)
+    st.html(_CSS_V2)
+    st.html(_CSS_NAVEGACAO)
+    st.html(_CSS_H2H)
+    st.html(_CSS_CORRECAO_CLIQUE)
+    st.html(_CSS_MOBILE)
+
+
+
+
+_CSS_ALINHAMENTO_PROB = """
+<style>
+
+.pg-prob {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.pg-prob .pg-rotulo {
+    min-height: 3em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pg-prob-valor {
+    margin-top: 6px;
+}
+
+.pg-prob .pg-tag {
+    margin-top: 8px;
+}
+
+</style>
+"""

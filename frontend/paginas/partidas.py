@@ -23,11 +23,10 @@ def exibir_partidas(prefixo):
         gap="medium",
     )
 
+
     with lateral:
 
-        with st.container(border=True):
-
-            st.markdown("**Campeonatos**")
+        with st.expander("Campeonatos", expanded=False):
 
             campeonatos = st.multiselect(
                 "Competições",
@@ -37,9 +36,7 @@ def exibir_partidas(prefixo):
                 label_visibility="collapsed",
             )
 
-        with st.container(border=True):
-
-            st.markdown("**Calendário**")
+        with st.expander("Calendário", expanded=False):
 
             dia = st.date_input(
                 "Data",
@@ -53,6 +50,8 @@ def exibir_partidas(prefixo):
                 "Próximos 7 dias",
                 key=f"{prefixo}_periodo",
             )
+
+
 
     with principal:
 
