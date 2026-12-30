@@ -25,35 +25,21 @@ from backend.services.prediction_service import (
 )
 
 
+
 def load_match_catalog():
 
-    from backend.preprocessing.build_operational_dataset import (
-        OUTPUT_DIR,
-        calculate_file_hash,
+    from backend.services.football_data_service import (
+        adaptar_partidas_football,
     )
 
-    directory = OUTPUT_DIR / "provisional"
-    path = directory / "operational_matches.csv"
-    audit_path = directory / "operational_audit.json"
+    historical = load_matches().copy()
 
-    if not path.exists() or not audit_path.exists():
-        return load_matches().copy()
+    current = adaptar_partidas_football()
 
-    audit = json.loads(
-        audit_path.read_text(encoding="utf-8")
+    matches = pd.concat(
+        [historical, current],
+        ignore_index=True,
     )
-
-    if not audit["validation"]["validation_passed"]:
-        raise ValueError("Base operacional invalida.")
-
-    expected_hash = audit["output_files"][
-        path.name
-    ]["sha256"]
-
-    if calculate_file_hash(path) != expected_hash:
-        raise ValueError("Integridade da base violada.")
-
-    matches = pd.read_csv(path)
 
     matches["date"] = pd.to_datetime(
         matches["date"],
@@ -66,6 +52,7 @@ def load_match_catalog():
     return matches.sort_values(
         ["date", "match_id"]
     ).reset_index(drop=True)
+
 
 
 def find_match(matches, match_id):

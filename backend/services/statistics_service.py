@@ -26,40 +26,15 @@ from backend.preprocessing.build_operational_dataset import (
 )
 
 
+
 def load_complementary_statistics():
 
-    directory = OUTPUT_DIR / "provisional"
-
-    path = directory / "operational_statistics.csv"
-    audit_path = directory / "operational_audit.json"
-
-    if not path.exists() or not audit_path.exists():
-        return pd.DataFrame()
-
-    audit = json.loads(
-        audit_path.read_text(encoding="utf-8")
+    from backend.services.football_data_service import (
+        adaptar_estatisticas_football,
     )
 
-    if not audit["validation"]["validation_passed"]:
-        raise ValueError("Base estatistica invalida.")
+    return adaptar_estatisticas_football()
 
-    expected_hash = audit["output_files"][
-        path.name
-    ]["sha256"]
-
-    if calculate_file_hash(path) != expected_hash:
-        raise ValueError(
-            "Integridade das estatisticas violada."
-        )
-
-    statistics = pd.read_csv(path)
-
-    statistics["date"] = pd.to_datetime(
-        statistics["date"],
-        errors="raise",
-    ).dt.normalize()
-
-    return statistics
 
 
 def get_complementary_statistics(
@@ -110,6 +85,8 @@ def get_complementary_statistics(
         "shots": [],
         "target": [],
         "corners": [],
+        "possession": [],
+        "xg": [],
     }
 
     for match in selected.itertuples(index=False):
@@ -151,7 +128,8 @@ def get_complementary_statistics(
         "escanteios_media": average(
             values["corners"]
         ),
-        "posse_media": None,
+        "posse_media": average(values["possession"]),
+        "xg_media": average(values["xg"]),
     }
 
 
