@@ -11,9 +11,10 @@ from backend.preprocessing.team_names import (
     normalize_team,
 )
 
+import time
+from threading import RLock
 
-@st.cache_data(ttl=21600, show_spinner=False)
-def carregar_dados_football():
+def atualizar_dados_football():
 
     partidas = coletar_partidas()
     estatisticas = extrair_estatisticas(partidas)
@@ -52,6 +53,76 @@ def carregar_dados_football():
         )
 
     return partidas, estatisticas
+
+
+@st.cache_resource
+def estado_football():
+
+    return {
+        "dados": None,
+        "atualizado_em": 0,
+        "proxima_tentativa": 0,
+        "desatualizado": False,
+        "lock": RLock(),
+    }
+
+
+def carregar_dados_football():
+
+    estado = estado_football()
+
+    with estado["lock"]:
+
+        agora = time.time()
+
+        if estado["dados"] is not None:
+
+            idade = agora - estado["atualizado_em"]
+
+            if (
+                idade < 21600
+                or agora < estado["proxima_tentativa"]
+            ):
+                partidas, estatisticas = estado["dados"]
+
+                return (
+                    partidas.copy(deep=True),
+                    estatisticas.copy(deep=True),
+                )
+
+        if agora < estado["proxima_tentativa"]:
+            raise RuntimeError(
+                "Football API temporariamente indisponível."
+            )
+
+        try:
+
+            partidas, estatisticas = atualizar_dados_football()
+
+            estado["dados"] = (
+                partidas,
+                estatisticas,
+            )
+
+            estado["atualizado_em"] = time.time()
+            estado["proxima_tentativa"] = 0
+            estado["desatualizado"] = False
+
+        except Exception:
+
+            estado["proxima_tentativa"] = time.time() + 3600
+            estado["desatualizado"] = True
+
+            if estado["dados"] is None:
+                raise
+
+        partidas, estatisticas = estado["dados"]
+
+        return (
+            partidas.copy(deep=True),
+            estatisticas.copy(deep=True),
+        )
+
 
 
 def carregar_horarios_football():

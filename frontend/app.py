@@ -58,4 +58,19 @@ paginas = st.navigation(
     position="top",
 )
 
-paginas.run()
+try:
+    paginas.run()
+
+except RuntimeError as erro:
+
+    if (
+        "Limite de consultas" in str(erro)
+        or "temporariamente" in str(erro)
+    ):
+        st.warning(
+            "Os dados de futebol estão temporariamente "
+            "indisponíveis. Tente novamente mais tarde."
+        )
+        st.stop()
+
+    raise

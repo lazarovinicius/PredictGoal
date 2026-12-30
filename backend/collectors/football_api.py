@@ -13,26 +13,62 @@ BASE_URL = "https://api.footballapi.org/v1"
 COMPETITION = "premier-league"
 SEASON = 2026
 
+from threading import RLock
+
+API_LOCK = RLock()
+BLOQUEADO_ATE = 0
+
+
+class LimiteFootballAPI(RuntimeError):
+    pass
+
 
 def api_get(endpoint, params=None):
-    api_key = os.getenv("FOOTBALL_API_KEY")
 
-    if not api_key:
-        raise RuntimeError("FOOTBALL_API_KEY não configurada.")
+    global BLOQUEADO_ATE
 
-    response = requests.get(
-        f"{BASE_URL}/{endpoint.lstrip('/')}",
-        headers={"X-API-Key": api_key},
-        params=params,
-        timeout=30,
-    )
+    with API_LOCK:
 
-    if response.status_code == 429:
-        raise RuntimeError("Limite de consultas da API atingido.")
+        if time.time() < BLOQUEADO_ATE:
+            raise LimiteFootballAPI(
+                "Consultas temporariamente bloqueadas."
+            )
 
-    response.raise_for_status()
+        api_key = os.getenv("FOOTBALL_API_KEY")
 
-    return response.json()
+        if not api_key:
+            raise RuntimeError(
+                "FOOTBALL_API_KEY não configurada."
+            )
+
+        response = requests.get(
+            f"{BASE_URL}/{endpoint.lstrip('/')}",
+            headers={"X-API-Key": api_key},
+            params=params,
+            timeout=30,
+        )
+
+        if response.status_code == 429:
+
+            retry_after = response.headers.get(
+                "Retry-After", ""
+            )
+
+            try:
+                espera = max(60, int(retry_after))
+            except ValueError:
+                espera = 3600
+
+            BLOQUEADO_ATE = time.time() + espera
+
+            raise LimiteFootballAPI(
+                "Limite de consultas da API atingido."
+            )
+
+        response.raise_for_status()
+
+        return response.json()
+
 
 
 def coletar_partidas():
