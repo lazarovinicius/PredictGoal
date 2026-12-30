@@ -91,3 +91,20 @@ Projeto em desenvolvimento.
 
 As previsões são estimativas probabilísticas produzidas por
 modelos de Machine Learning e não garantem resultados futuros.
+
+
+## Fonte e licença dos dados
+
+Os dados históricos e o calendário de referência
+da Premier League são derivados do OpenFootball.
+
+Fonte: https://github.com/openfootball/football.json
+
+Licença: CC0 1.0 — Domínio Público.
+
+Os dados foram normalizados e tratados pelo
+projeto PredictGoal.
+
+As estatísticas da temporada atual são obtidas
+através da Football API, sujeitas aos termos
+de utilização do fornecedor.
