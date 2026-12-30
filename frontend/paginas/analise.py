@@ -1,3 +1,4 @@
+
 import streamlit as st
 
 from componentes import (
@@ -11,6 +12,10 @@ from paginas.estatisticas import (
 
 from paginas.probabilidades import (
     exibir_probabilidades_partida,
+)
+
+from paginas.resumo import (
+    exibir_resumo,
 )
 
 
@@ -31,13 +36,21 @@ if partida is None:
 placar_partida(partida)
 
 
+finalizado = partida.get("status") == "finished"
+
+opcoes = [
+    "Estatísticas",
+    "Probabilidades",
+]
+
+if finalizado:
+    opcoes.insert(0, "Resumo")
+
+
 aba = st.segmented_control(
     "Análise da partida",
-    options=[
-        "Estatísticas",
-        "Probabilidades",
-    ],
-    default="Estatísticas",
+    options=opcoes,
+    default=opcoes[0],
     selection_mode="single",
     label_visibility="collapsed",
     key=f"aba_{partida['partida_id']}",
@@ -45,7 +58,11 @@ aba = st.segmented_control(
 )
 
 
-if aba == "Estatísticas":
+if aba == "Resumo":
+
+    exibir_resumo(partida)
+
+elif aba == "Estatísticas":
 
     exibir_estatisticas(partida)
 

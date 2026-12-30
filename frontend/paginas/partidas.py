@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from html import escape
 
 import streamlit as st
+import pandas as pd
 
 import dados
 
@@ -153,30 +154,62 @@ def exibir_partidas(prefixo):
 
                     with st.container(key=chave):
 
-                        hora = formatar_hora(
-                            jogo["hora"]
-                        )
+
+                        hora = formatar_hora(jogo["hora"])
 
                         mandante = jogo["mandante"]
                         visitante = jogo["visitante"]
+
+                        gols_mandante = jogo.get("gols_mandante")
+                        gols_visitante = jogo.get("gols_visitante")
+
+                        finalizado = (
+                            jogo.get("status") == "finished"
+                            and pd.notna(gols_mandante)
+                            and pd.notna(gols_visitante)
+                        )
+
+                        situacao = (
+                            "Finalizado" if finalizado else hora
+                        )
+
+                        placar_mandante = ""
+                        placar_visitante = ""
+
+                        if finalizado:
+
+                            placar_mandante = (
+                                '<span style="margin-left:auto;'
+                                'font-weight:700;">'
+                                f'{int(gols_mandante)}</span>'
+                            )
+
+                            placar_visitante = (
+                                '<span style="margin-left:auto;'
+                                'font-weight:700;">'
+                                f'{int(gols_visitante)}</span>'
+                            )
 
                         html(
                             '<div class="pg-match-row">'
 
                             '<div class="pg-match-hour">'
-                            f'{escape(hora)}'
+                            f'{escape(situacao)}'
                             '</div>'
 
-                            '<div class="pg-match-teams">'
+                            '<div class="pg-match-teams" '
+                            'style="flex:1;min-width:0;">'
 
                             '<div class="pg-v2-time">'
                             f'{escudo_html(mandante, 24, True)}'
                             f'{escape(mandante)}'
+                            f'{placar_mandante}'
                             '</div>'
 
                             '<div class="pg-v2-time">'
                             f'{escudo_html(visitante, 24, False)}'
                             f'{escape(visitante)}'
+                            f'{placar_visitante}'
                             '</div>'
 
                             '</div>'
@@ -187,6 +220,7 @@ def exibir_partidas(prefixo):
 
                             '</div>'
                         )
+
 
                         if st.button(
                             f"Abrir {mandante} x {visitante}",

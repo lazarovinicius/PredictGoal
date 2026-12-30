@@ -52,6 +52,10 @@ def listar_partidas(
         "mandante",
         "visitante",
         "estadio",
+        "status",
+        "gols_mandante",
+        "gols_visitante",
+        "api_match_id",
     ]
 
     if (
@@ -95,6 +99,26 @@ def listar_partidas(
             "visitante": match.away_team,
 
             "estadio": None,
+
+            "status": match.status,
+
+            "gols_mandante": (
+                int(match.home_goals)
+                if pd.notna(match.home_goals)
+                else None
+            ),
+
+            "gols_visitante": (
+                int(match.away_goals)
+                if pd.notna(match.away_goals)
+                else None
+            ),
+
+            "api_match_id": (
+                match.api_match_id
+                if pd.notna(getattr(match, "api_match_id", None))
+                else None
+            ),
         })
 
     result = pd.DataFrame(
@@ -138,4 +162,24 @@ def obter_partida(partida_id):
         "visitante": match.away_team,
 
         "estadio": None,
+
+        "status": match.status,
+
+        "gols_mandante": (
+                int(match.home_goals)
+                if pd.notna(match.home_goals)
+                else None
+            ),
+
+        "gols_visitante": (
+                int(match.away_goals)
+                if pd.notna(match.away_goals)
+                else None
+            ),
+
+        "api_match_id": (
+                match.api_match_id
+                if pd.notna(getattr(match, "api_match_id", None))
+                else None
+            ),
     }

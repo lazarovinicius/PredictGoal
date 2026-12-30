@@ -281,17 +281,36 @@ def rotulo_dia(dia) -> str:
 
 # Partida ----------------------------------------------------------------
 
+
 def placar_partida(partida: dict) -> None:
 
     m = partida["mandante"]
     v = partida["visitante"]
 
-    hora = formatar_hora(partida.get("hora"))
+    gm = partida.get("gols_mandante")
+    gv = partida.get("gols_visitante")
+
+    finalizado = (
+        partida.get("status") == "finished"
+        and pd.notna(gm)
+        and pd.notna(gv)
+    )
+
+    if finalizado:
+        centro = (
+            f'<div>{int(gm)} - {int(gv)}</div>'
+            '<div style="font-size:12px;'
+            'font-weight:500;color:#9ca3af;'
+            'margin-top:6px;">Finalizado</div>'
+        )
+    else:
+        hora = formatar_hora(partida.get("hora"))
+        centro = escape(hora)
 
     estadio = partida.get("estadio")
 
     if pd.isna(estadio) or not estadio:
-        estadio = "Estádio não informado"
+        estadio = ""
 
     html(
         f'<div class="pg-placar">'
@@ -304,7 +323,7 @@ def placar_partida(partida: dict) -> None:
         f'{escudo_html(m, 72, True)}'
         f'<span class="pg-nome">{escape(m)}</span>'
         f'</div>'
-        f'<div class="pg-hora">{escape(hora)}</div>'
+        f'<div class="pg-hora">{centro}</div>'
         f'<div class="pg-time fora">'
         f'<span class="pg-nome">{escape(v)}</span>'
         f'{escudo_html(v, 72, False)}'
